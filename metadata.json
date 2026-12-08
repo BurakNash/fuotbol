@@ -1,0 +1,6 @@
+{
+  "name": "Pitch Pulse XI — Tactical 11v11 3D Soccer",
+  "description": "Top-down 2D-3D hybrid 11v11 tactical soccer game featuring real-time ball physics, custom GLSL grass shaders, neon tactical markers, dynamic player stamina, and multi-tier AI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
