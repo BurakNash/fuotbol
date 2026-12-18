@@ -3019,10 +3019,11 @@ export function updatePlayerRig(
         const diveSideWorld = player.diveDir || 1;
         const sideSign = diveSideWorld * Math.cos(player.pelvisYaw) >= 0 ? 1 : -1;
         // Phase envelope: explosive launch -> peak full stretch -> cushioned turf land
-        const launchEnv = Math.sin(Math.min(1, progress * 1.55) * Math.PI * 0.5);
-        const settleFade = progress > 0.72 ? clampUi10((progress - 0.72) / 0.28, 0, 1) : 0;
+        const launchEnv = Math.sin(Math.min(1, progress * 1.75) * Math.PI * 0.5);
+        const rawSettle = progress > 0.64 ? clampUi10((progress - 0.64) / 0.36, 0, 1) : 0;
+        const settleFade = rawSettle * rawSettle * (3.0 - 2.0 * rawSettle);
         const beatenScale = player.gkDiveBeaten ? 0.62 : 1.0;
-        const ext = launchEnv * (1.0 - settleFade * 0.22);
+        const ext = launchEnv * (1.0 - settleFade * 0.92);
         const hNorm = clampUi10(player.diveHeight / (GOAL_HEIGHT * 0.90), 0.08, 1.0);
         const highBallSpin = clampUi10((hNorm - 0.55) / 0.45, 0, 1);
 
@@ -4022,12 +4023,10 @@ export function updatePlayerRig(
     useWorldFootIK &&
     !handledByCelebration &&
     !isAcrobaticAirAction &&
-    player.pos.y <= 0.02 &&
-    player.kickTimer <= 0 &&
-    player.headerTimer <= 0 &&
+    player.pos.y <= 0.085 &&
     player.slideTimer <= 0 &&
     player.diveTimer <= 0 &&
-    player.animTimer <= 0
+    (player.animAction === PlayerAnimAction.NONE || player.animTimer <= 0)
   ) {
     const curPitchZ =
       rig.pelvisGroup.rotation.z +

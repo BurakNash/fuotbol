@@ -885,9 +885,9 @@ export function createStadiumScene(
         const subjectSpeed = owner
           ? Math.hypot(owner.vel.x, owner.vel.z)
           : Math.hypot(ball.vel.x, ball.vel.z);
-        const fastFlightBlend = !owner ? THREE.MathUtils.smoothstep(subjectSpeed, 10.5, 16.0) : 0;
-        const fastFlightLeadX = THREE.MathUtils.clamp(ball.vel.x * 0.08 * fastFlightBlend, -2.4, 2.4);
-        const fastFlightLeadZ = THREE.MathUtils.clamp(ball.vel.z * 0.06 * fastFlightBlend, -1.5, 1.5);
+        const fastFlightBlend = !owner ? THREE.MathUtils.smoothstep(subjectSpeed, 9.5, 15.5) : 0;
+        const fastFlightLeadX = THREE.MathUtils.clamp(ball.vel.x * 0.11 * fastFlightBlend, -3.4, 3.4);
+        const fastFlightLeadZ = THREE.MathUtils.clamp(ball.vel.z * 0.08 * fastFlightBlend, -2.1, 2.1);
 
         // Smooth fancy broadcast curveball zoom envelope when a truly great curve ball is in flight
         let curveEnv = 0;

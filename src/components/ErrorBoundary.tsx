@@ -146,6 +146,7 @@ interface WebGLFallbackCardProps {
   errorMessage: string;
   onRetry: () => void;
   onBackToTitle: () => void;
+  onPlay2DFallback?: () => void;
   isContextLoss?: boolean;
 }
 
@@ -153,6 +154,7 @@ export const WebGLFallbackCard: React.FC<WebGLFallbackCardProps> = ({
   errorMessage,
   onRetry,
   onBackToTitle,
+  onPlay2DFallback,
   isContextLoss = false,
 }) => {
   const info = formatWebGLErrorMessage(errorMessage);
@@ -188,21 +190,37 @@ export const WebGLFallbackCard: React.FC<WebGLFallbackCardProps> = ({
           <div>{info.detail}</div>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-2.5">
-          <button
-            type="button"
-            onClick={onRetry}
-            className="flex-1 py-2.5 px-4 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold text-sm transition-colors cursor-pointer"
-          >
-            Retry 3D View
-          </button>
-          <button
-            type="button"
-            onClick={onBackToTitle}
-            className="flex-1 py-2.5 px-4 rounded-lg border border-white/15 hover:border-white/30 text-slate-200 hover:text-white text-sm font-medium transition-colors cursor-pointer"
-          >
-            Title Screen
-          </button>
+        <div className="flex flex-col gap-2.5">
+          {onPlay2DFallback && (
+            <button
+              type="button"
+              data-testid="launch-2d-tactical-btn"
+              onClick={onPlay2DFallback}
+              className="w-full py-2.5 px-4 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold text-sm transition-colors cursor-pointer"
+            >
+              Play 2D Tactical View
+            </button>
+          )}
+          <div className="flex flex-col sm:flex-row gap-2.5">
+            <button
+              type="button"
+              onClick={onRetry}
+              className={`flex-1 py-2.5 px-4 rounded-lg ${
+                onPlay2DFallback
+                  ? 'border border-emerald-400/45 text-emerald-300 hover:bg-emerald-400/10 font-semibold'
+                  : 'bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold'
+              } text-sm transition-colors cursor-pointer`}
+            >
+              Retry 3D View
+            </button>
+            <button
+              type="button"
+              onClick={onBackToTitle}
+              className="flex-1 py-2.5 px-4 rounded-lg border border-white/15 hover:border-white/30 text-slate-200 hover:text-white text-sm font-medium transition-colors cursor-pointer"
+            >
+              Title Screen
+            </button>
+          </div>
         </div>
       </div>
     </div>

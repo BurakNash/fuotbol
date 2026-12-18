@@ -188,12 +188,31 @@ export interface CollisionRigidBodyRuntime {
 }
 
 const RUNTIME_MAP = new WeakMap<MatchEngineState, CollisionRigidBodyRuntime>();
+let _colMruState0: MatchEngineState | null = null;
+let _colMruRt0: CollisionRigidBodyRuntime | null = null;
+let _colMruState1: MatchEngineState | null = null;
+let _colMruRt1: CollisionRigidBodyRuntime | null = null;
 
 export function getOrCreateCollisionRuntime(
   state: MatchEngineState
 ): CollisionRigidBodyRuntime {
+  if (state === _colMruState0 && _colMruRt0 !== null) return _colMruRt0;
+  if (state === _colMruState1 && _colMruRt1 !== null) {
+    const hit = _colMruRt1;
+    _colMruState1 = _colMruState0;
+    _colMruRt1 = _colMruRt0;
+    _colMruState0 = state;
+    _colMruRt0 = hit;
+    return hit;
+  }
   let rt = RUNTIME_MAP.get(state);
-  if (rt) return rt;
+  if (rt) {
+    _colMruState1 = _colMruState0;
+    _colMruRt1 = _colMruRt0;
+    _colMruState0 = state;
+    _colMruRt0 = rt;
+    return rt;
+  }
 
   const baseX = new Float32Array(CORNER_FLAG_COUNT);
   const baseZ = new Float32Array(CORNER_FLAG_COUNT);

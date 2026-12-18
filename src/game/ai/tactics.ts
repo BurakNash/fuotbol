@@ -3,6 +3,7 @@ import {
   GOAL_HALF_W,
   PENALTY_ARC_RADIUS,
   PENALTY_BOX_DEPTH,
+  PENALTY_BOX_WIDTH,
   PITCH_HALF_L,
   PITCH_HALF_W,
 } from '../constants';
@@ -394,12 +395,17 @@ export function computeSweeperGKPosition(
   const owner = ball.ownerId ? players.find((p) => p.id === ball.ownerId) || null : null;
   const teamHasBall = owner ? owner.team === gk.team : ball.lastTouchTeam === gk.team;
 
-  // Sweep loose through-balls outside passive cap (14.2..26m) only if GK clearly beats nearest opponent
+  // Claim loose rebounds inside own penalty area (0.2..14.2m) OR sweep through-balls (14.2..26m) when GK arrives first
+  const ballHorizSpd = Math.hypot(ball.vel.x, ball.vel.z);
+  const inCloseBoxRebound =
+    ballDepthFromOwnGoal >= 0.2 &&
+    ballDepthFromOwnGoal <= 14.2 &&
+    Math.abs(bz) < PENALTY_BOX_WIDTH * 0.44 &&
+    ballHorizSpd < 12.5;
   if (
     ball.ownerId === null &&
-    ball.pos.y <= 1.45 &&
-    ballDepthFromOwnGoal > 14.2 &&
-    ballDepthFromOwnGoal < 26.0
+    ball.pos.y <= 1.65 &&
+    (inCloseBoxRebound || (ballDepthFromOwnGoal > 14.2 && ballDepthFromOwnGoal < 26.0))
   ) {
     const tGk = computePlayerArrivalTime(gk, bx, bz, state);
     let minOppT = 99;
@@ -409,7 +415,8 @@ export function computeSweeperGKPosition(
       const tOpp = computePlayerArrivalTime(opp, bx, bz, state);
       if (tOpp < minOppT) minOppT = tOpp;
     }
-    if (tGk < minOppT - 0.35) {
+    const margin = inCloseBoxRebound ? -0.10 : 0.35;
+    if (tGk < minOppT - margin || (inCloseBoxRebound && Math.hypot(bx - gk.pos.x, bz - gk.pos.z) < 4.2)) {
       out.x = bx;
       out.z = bz;
       return;

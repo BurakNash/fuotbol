@@ -1501,8 +1501,10 @@ export function computeSacchiMarkingTargetZeroGC(
     trackX = clamp(trackX * dir, lineProj - 1.5, lineProj + SACCHI_MAX_BLOCK_DEPTH_M) * dir;
   }
 
-  // Enforce goal-side/lateral marking standoff AFTER clamping with smooth distance ramp
-  const minMarkStandoff = 1.85 + clamp((oppDistFromOwnGoal - 24.0) / 10.0, 0, 1) * 1.30;
+  // Enforce goal-side/lateral marking standoff AFTER clamping with smooth distance ramp (extra cushion far from ball prevents off-ball wrestling)
+  const ballToOppDist = distXZ(opp.pos, state.ball.pos);
+  const farFromBallCushion = ballToOppDist > 15.0 ? 0.55 : 0.0;
+  const minMarkStandoff = 1.95 + farFromBallCushion + clamp((oppDistFromOwnGoal - 24.0) / 10.0, 0, 1) * 1.30;
   const markDx = trackX - opp.pos.x;
   const markDz = trackZ - opp.pos.z;
   const markDist = Math.hypot(markDx, markDz);

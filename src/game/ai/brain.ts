@@ -578,30 +578,44 @@ function applyDefensiveNonPresserBallStandoffZeroGC(
           ? 7.4
           : 5.8;
 
-  // 0. Opponent distance lock while Goalkeeper holds the ball: never walk right in front of holding GK!
+  // 0. Opponent distance lock while GK OR Throw-In Taker holds the ball (IFAB Laws 12 & 15)!
   if (_liveOwnerId !== null && _liveOwnerHoldingBall && _liveOwnerTeam !== p.team) {
-    pushTargetOutsideCircleZeroGC(
-      target,
-      _liveOwnerX,
-      _liveOwnerZ,
-      10.5,
-      -dir,
-      zFallbackSign
-    );
-    if (p.role !== PlayerRole.GK) {
-      const ownerDir = _liveOwnerTeam === TeamSide.HOME ? 1 : -1;
-      const ownerGoalX = -ownerDir * PITCH_HALF_L;
-      if (
-        (target.x - ownerGoalX) * ownerDir < PENALTY_BOX_DEPTH + 1.8 &&
-        Math.abs(target.z) < PENALTY_BOX_WIDTH * 0.5 + 1.5
-      ) {
-        target.x = ownerGoalX + ownerDir * (PENALTY_BOX_DEPTH + 2.0);
+    const isThrowRestartNow = state.activeRestart?.type === RestartType.THROW_IN;
+    if (isThrowRestartNow) {
+      const inwardThrowSign = -Math.sign(_liveOwnerZ || 1);
+      pushTargetOutsideCircleZeroGC(target, _liveOwnerX, _liveOwnerZ, 4.4, -dir, inwardThrowSign);
+      if (PITCH_HALF_W - Math.abs(target.z) < 3.8) {
+        target.z = Math.sign(_liveOwnerZ || 1) * (PITCH_HALF_W - 3.9);
+      }
+    } else {
+      pushTargetOutsideCircleZeroGC(
+        target,
+        _liveOwnerX,
+        _liveOwnerZ,
+        10.5,
+        -dir,
+        zFallbackSign
+      );
+      if (p.role !== PlayerRole.GK) {
+        const ownerDir = _liveOwnerTeam === TeamSide.HOME ? 1 : -1;
+        const ownerGoalX = -ownerDir * PITCH_HALF_L;
+        if (
+          (target.x - ownerGoalX) * ownerDir < PENALTY_BOX_DEPTH + 1.8 &&
+          Math.abs(target.z) < PENALTY_BOX_WIDTH * 0.5 + 1.5
+        ) {
+          target.x = ownerGoalX + ownerDir * (PENALTY_BOX_DEPTH + 2.0);
+        }
       }
     }
   }
 
-  // 1. Out-of-possession non-presser ball-standoff: primary presser engages directly; secondary lane-cutter squeezes to 2.8m.
-  if (!teamHasBall && !isPrimaryBallActor) {
+  // 1. Out-of-possession non-presser ball-standoff: allow unblocked defender within 4.5m of loose pass to step in & cut out through-balls!
+  const canStepInOnLoosePass =
+    _liveOwnerId === null &&
+    pDistBall < 4.5 &&
+    !hasCloserSameTeamNearBall &&
+    Math.hypot(state.ball.vel.x, state.ball.vel.z) < 15.5;
+  if (!teamHasBall && !isPrimaryBallActor && !canStepInOnLoosePass) {
     pushTargetOutsideCircleZeroGC(
       target,
       state.ball.pos.x,
@@ -644,10 +658,29 @@ function applyDefensiveNonPresserBallStandoffZeroGC(
       target,
       _liveOwnerLeadX,
       _liveOwnerLeadZ,
-      isPressedBuildUpHelper ? 5.4 : 6.4,
+      isPressedBuildUpHelper ? 5.6 : 6.8,
       -dir * 0.25,
       inwardCarrierZSign
     );
+    // Clear forward dribbling corridor so teammates never stand stationary directly in the carrier's path!
+    const leadDx = _liveOwnerLeadX - _liveOwnerX;
+    const leadDz = _liveOwnerLeadZ - _liveOwnerZ;
+    const leadLen = Math.hypot(leadDx, leadDz);
+    if (leadLen > 0.25) {
+      const cUx = leadDx / leadLen;
+      const cUz = leadDz / leadLen;
+      const relTx = target.x - _liveOwnerX;
+      const relTz = target.z - _liveOwnerZ;
+      const along = relTx * cUx + relTz * cUz;
+      const perp = -relTx * cUz + relTz * cUx;
+      if (along > -0.5 && along < 9.5 && Math.abs(perp) < 3.4) {
+        const pushSide = Math.abs(perp) > 0.15 ? Math.sign(perp) : inwardCarrierZSign;
+        const neededLat = 3.6 - Math.abs(perp);
+        target.x = clamp(target.x - cUz * pushSide * neededLat, -PLAYABLE_BOUND_X, PLAYABLE_BOUND_X);
+        target.z = clamp(target.z + cUx * pushSide * neededLat, -PLAYABLE_BOUND_Z, PLAYABLE_BOUND_Z);
+        p.settledAtTarget = false;
+      }
+    }
   }
 
   // 3. Loose-ball & incoming-pass strict single-claimant standoff + hard anti-clumping when >= 2 players already near ball!
@@ -1324,10 +1357,9 @@ function steerAI(
 
   let cachedTopSpd: number;
   if (
-    _liveHighFreq120Hz &&
     _liveSteerCache !== null &&
     pSlot >= 0 &&
-    _liveCoordTick - _liveSteerCache.spdEpoch22[pSlot] < 8 &&
+    _liveCoordTick - _liveSteerCache.spdEpoch22[pSlot] < (_liveHighFreq120Hz ? 8 : 4) &&
     _liveSteerCache.maxSpd22[pSlot] > 0.5
   ) {
     cachedTopSpd = _liveSteerCache.maxSpd22[pSlot];
@@ -1368,6 +1400,18 @@ function steerAI(
       const isHome = p.team === TeamSide.HOME;
       const teamClaimant = isHome ? _liveHomeClaimantId : _liveAwayClaimantId;
       const isSelfClaimant = p.id === teamClaimant || p.id === _liveOwnerId;
+      const canReuseSepCache =
+        !isSelfClaimant &&
+        !isBallFocused &&
+        _liveSteerCache !== null &&
+        pSlot >= 0 &&
+        ((_liveCoordTick + pSlot) & 1) !== 0 &&
+        _liveCoordTick - _liveSteerCache.sepEpoch22[pSlot] <= (_liveHighFreq120Hz ? 3 : 1);
+      if (canReuseSepCache && _liveSteerCache !== null) {
+        sepX = _liveSteerCache.sepX22[pSlot];
+        sepZ = _liveSteerCache.sepZ22[pSlot];
+        avoidSpeedScale = _liveSteerCache.avoidScale22[pSlot];
+      } else {
       const baseOff = isHome ? 0 : 11;
       const endOff = baseOff + (isHome ? _tmCountHome : _tmCountAway);
       // Predictive ORCA/TTC 0.28s look-ahead gives teammates early lateral sidestep before crossing paths
@@ -1510,6 +1554,7 @@ function steerAI(
         _liveSteerCache.sepZ22[pSlot] = sepZ;
         _liveSteerCache.avoidScale22[pSlot] = avoidSpeedScale;
         _liveSteerCache.sepEpoch22[pSlot] = _liveCoordTick;
+      }
       }
 
       if (sepX !== 0 || sepZ !== 0) {
@@ -2277,9 +2322,10 @@ function updateUtilityBallCarrier(
       creative.isTwoStepWallBounce ||
       creative.isWallOneTouchLayoff ||
       passFwdDelta > -0.8 ||
-      Math.abs(creative.targetMate.pos.z - p.pos.z) >= 8.0 ||
-      (passBodyCos >= 0.0 && passFwdDelta >= -2.5) ||
-      distToOppGoal >= 28.5 ||
+      (creative.action !== ActionType.LOB_PASS && passFwdDelta >= -3.6) ||
+      (Math.abs(creative.targetMate.pos.z - p.pos.z) >= 9.0 && passFwdDelta >= -4.2) ||
+      (passBodyCos >= 0.05 && passFwdDelta >= -2.4) ||
+      distToOppGoal >= 33.0 ||
       underTightPress);
 
   const carrierSlotTempo = getPlayerSlot22(p.team, p.index);
@@ -2536,9 +2582,9 @@ export function stepAIBrain(
   _liveHighFreq120Hz = isHighFreq120Hz;
   _liveCoordTick = coordTick;
   _liveSteerCache = steerCacheForTick;
-  const runCoordEvenPhase = coordTick === 0 || (isHighFreq120Hz ? coordTick % 12 === 0 : (coordTick & 3) === 0);
-  const runCoordOddPhase = coordTick === 0 || (isHighFreq120Hz ? coordTick % 12 === 6 : (coordTick & 3) === 2);
-  const dtCoordStep = coordTick === 0 ? effectiveDt : effectiveDt * (isHighFreq120Hz ? 12 : 4);
+  const runCoordEvenPhase = coordTick === 0 || (isHighFreq120Hz ? coordTick % 12 === 0 : coordTick % 6 === 2);
+  const runCoordOddPhase = coordTick === 0 || (isHighFreq120Hz ? coordTick % 12 === 6 : coordTick % 6 === 4);
+  const dtCoordStep = coordTick === 0 ? effectiveDt : effectiveDt * (isHighFreq120Hz ? 12 : 6);
   const refPt = predictBallPositionAt(rt, state.ball, 0.25, _scratchPred);
   if (runCoordEvenPhase) {
     updateBacklineCoordinatorZeroGC(TeamSide.HOME, possessionTeam === TeamSide.HOME, owner, state, rt, dtCoordStep);
@@ -2620,7 +2666,10 @@ export function stepAIBrain(
           cand.team !== team ||
           cand.role === PlayerRole.GK ||
           isPlayerSentOff(state, cand.id) ||
-          (cand.id === state.ball.lastTouchPlayerId && cand.kickTimer > 0.06)
+          (cand.id === state.ball.lastTouchPlayerId && cand.kickTimer > 0.06) ||
+          (realRt.restartDoubleTouchGuardSec > 0 &&
+            cand.id === realRt.restartDoubleTouchPlayerId &&
+            state.ball.lastTouchPlayerId === cand.id)
         ) {
           continue;
         }
@@ -3768,12 +3817,11 @@ export function stepAIBrain(
         const dBall = dBallForDefRole;
         const defRoleSlot = getGlobalSlot(p);
         if (
-          isHighFreq120Hz &&
           !ballJustReleased &&
           dBall > 4.2 &&
           defRoleSlot >= 0 &&
           (steerCacheForTick.defRoleFlags22[defRoleSlot] & 3) === 1 &&
-          coordTick - steerCacheForTick.defRoleEpoch22[defRoleSlot] < 4
+          coordTick - steerCacheForTick.defRoleEpoch22[defRoleSlot] < (isHighFreq120Hz ? 4 : 2)
         ) {
           const rf = steerCacheForTick.defRoleFlags22[defRoleSlot];
           steerAI(
@@ -3877,12 +3925,11 @@ export function stepAIBrain(
           (primaryPl === null || primaryBeaten || freeDribblerUnchallenged);
 
         if (
-          isHighFreq120Hz &&
           !ballJustReleased &&
           !urgentIntercept &&
           defRoleSlot >= 0 &&
           (steerCacheForTick.defRoleFlags22[defRoleSlot] & 3) === 2 &&
-          coordTick - steerCacheForTick.defRoleEpoch22[defRoleSlot] < 4
+          coordTick - steerCacheForTick.defRoleEpoch22[defRoleSlot] < (isHighFreq120Hz ? 4 : 2)
         ) {
           const rf = steerCacheForTick.defRoleFlags22[defRoleSlot];
           steerAI(
@@ -3972,11 +4019,10 @@ export function stepAIBrain(
         p.tacticalIntent = TacticalIntent.CUT_PASS_LANE;
         const defRoleSlot = getGlobalSlot(p);
         if (
-          isHighFreq120Hz &&
           !ballJustReleased &&
           defRoleSlot >= 0 &&
           (steerCacheForTick.defRoleFlags22[defRoleSlot] & 3) === 3 &&
-          coordTick - steerCacheForTick.defRoleEpoch22[defRoleSlot] < 4
+          coordTick - steerCacheForTick.defRoleEpoch22[defRoleSlot] < (isHighFreq120Hz ? 4 : 2)
         ) {
           const rf = steerCacheForTick.defRoleFlags22[defRoleSlot];
           steerAI(
@@ -4058,7 +4104,7 @@ export function stepAIBrain(
           !ballJustReleased &&
           !gkHoldsBall &&
           (rt.positioning.cachedOffBallFlags22[defSlot] & 64) !== 0 &&
-          (isHighFreq120Hz ? (coordTick + defSlot) % 12 !== 0 : (coordTick + defSlot) % 4 !== 0);
+          (isHighFreq120Hz ? (coordTick + defSlot) % 12 !== 0 : (coordTick + defSlot) % 6 !== 0);
         if (canReuseDefSubframe) {
           const cFlags = rt.positioning.cachedOffBallFlags22[defSlot];
           p.tacticalIntent = TacticalIntent.TRACK_RUNNER;
@@ -4216,7 +4262,7 @@ export function stepAIBrain(
     }
     const duePeriodicOffBallRefresh = isHighFreq120Hz
       ? (coordTick + pSlotGlobal) % 12 === 0
-      : (coordTick + pSlotGlobal) % 4 === 0;
+      : (coordTick + pSlotGlobal) % 6 === 0;
     const immediateOffBallRefresh =
       coordTick === 0 ||
       pSlotGlobal < 0 ||
@@ -4328,7 +4374,7 @@ export function stepAIBrain(
           cMicro
         );
       } else {
-        if (teamHasBall && owner !== null) {
+        if (teamHasBall && owner !== null && ((coordTick + pSlotGlobal) & 1) === 0) {
           const atkDirStag = getAttackDir(p.team);
           const inBoxCrossStag =
             owner.pos.x * atkDirStag > PITCH_HALF_L - 44.0 &&

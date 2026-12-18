@@ -12,6 +12,7 @@ interface PlayerNameSkillsDrawerProps {
   skillsDrawerOpen: boolean;
   onToggleSkillsDrawer: () => void;
   playerNameRef?: (el: HTMLSpanElement | null) => void;
+  playerStaminaBarRef?: (el: HTMLDivElement | null) => void;
 }
 
 const CORE_SKILL_ROWS: ReadonlyArray<{
@@ -61,6 +62,7 @@ export const PlayerNameSkillsDrawer: React.FC<PlayerNameSkillsDrawerProps> = ({
   skillsDrawerOpen,
   onToggleSkillsDrawer,
   playerNameRef,
+  playerStaminaBarRef,
 }) => {
   const gifted = controlledSkills?.giftedSkills ?? [];
 
@@ -139,7 +141,7 @@ export const PlayerNameSkillsDrawer: React.FC<PlayerNameSkillsDrawerProps> = ({
           e.currentTarget.blur();
           onToggleSkillsDrawer();
         }}
-        className="flex items-center gap-2 px-3 py-1.5 rounded-md border border-white/15 hover:border-emerald-400/50 text-xs font-display font-bold tracking-wide text-white hover:text-emerald-300 shadow-lg transition-colors cursor-pointer whitespace-nowrap"
+        className="relative overflow-hidden flex items-center gap-2 px-3 py-1.5 rounded-md border border-white/15 hover:border-emerald-400/50 text-xs font-display font-bold tracking-wide text-white hover:text-emerald-300 shadow-lg transition-colors cursor-pointer whitespace-nowrap"
         style={{ backgroundColor: 'rgba(6, 15, 14, 0.94)' }}
       >
         <span
@@ -147,6 +149,13 @@ export const PlayerNameSkillsDrawer: React.FC<PlayerNameSkillsDrawerProps> = ({
           className="whitespace-nowrap"
         >
           #{controlledNumber} {controlledName}
+        </span>
+        <span className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-slate-800/90">
+          <div
+            ref={playerStaminaBarRef}
+            className="h-full w-full origin-left bg-emerald-400 transition-transform duration-75"
+            style={{ transform: 'scaleX(1)' }}
+          />
         </span>
       </button>
     </div>

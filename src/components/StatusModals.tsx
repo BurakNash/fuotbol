@@ -117,6 +117,26 @@ export const MatchStatusModal: React.FC<MatchModalProps> = ({
         {/* Proportional Head-to-Head Match Comparison Bars */}
         <MatchComparisonBars stats={stats} halftimeAdvice={halftimeAdvice} />
 
+        {/* Quick Controls Reference inside Pause Modal */}
+        {mode === 'paused' && (
+          <div
+            className="rounded-lg border border-white/10 px-4 py-3 mb-5 text-xs text-slate-300"
+            style={{ backgroundColor: '#050e0c' }}
+          >
+            <div className="text-[11px] font-semibold uppercase tracking-wide text-emerald-400 mb-2">
+              Controls Reference
+            </div>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-[11px]">
+              <div><span className="text-white font-semibold">Arrows</span> Move / Aim</div>
+              <div><span className="text-white font-semibold">W / Shift</span> Sprint</div>
+              <div><span className="text-white font-semibold">S</span> Pass / Switch</div>
+              <div><span className="text-white font-semibold">E</span> Through Ball</div>
+              <div><span className="text-white font-semibold">A</span> Lob / Slide</div>
+              <div><span className="text-white font-semibold">D (+F)</span> Shoot / Tackle</div>
+            </div>
+          </div>
+        )}
+
         {/* Halftime Away AI Counter-Tactics Adjustment */}
         {mode === 'halftime' && (
           <div

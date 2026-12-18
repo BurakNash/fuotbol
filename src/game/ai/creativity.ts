@@ -1369,8 +1369,8 @@ export function evaluateCreativeCarrierAction(
       forwardProgression >= -1.0
     ) {
       const switchStyle =
-        d >= 19.0 &&
-        (penalty >= 0.45 || isCrossFieldFlankSwitch || lateralSpan >= 22.0)
+        d >= 25.0 &&
+        (penalty >= 0.88 || (isCrossFieldFlankSwitch && lateralSpan >= 28.0))
           ? ActionType.LOB_PASS
           : isGapRunner && forwardProgression > 3.5 && penalty < 0.85
             ? ActionType.THROUGH_BALL
@@ -1433,9 +1433,9 @@ export function evaluateCreativeCarrierAction(
     // 3. Purposeful LOB_PASS (~15-22%) is reserved for flank crosses, wide cross-field switches, or chips over truly blocked ground lanes!
     const isCloseSoftLobChip =
       carrier.pos.x * dir > -14.0 &&
-      d >= 9.0 &&
+      d >= 11.0 &&
       d <= 21.5 &&
-      (penalty >= 0.92 || (closestDefDist < 3.1 && penalty >= 0.74)) &&
+      (penalty >= 1.22 || (closestDefDist < 2.4 && penalty >= 0.98)) &&
       pComplete >= 0.48 &&
       mateClosestDefDist >= 3.2 &&
       forwardProgression >= 2.6 &&
@@ -1444,9 +1444,9 @@ export function evaluateCreativeCarrierAction(
     const isMidLobOpportunity =
       !inOwnThird &&
       carrier.pos.x * dir > -26.0 &&
-      d >= 18.0 &&
+      d >= 21.0 &&
       d <= 44.0 &&
-      (penalty >= 0.88 || (isValidWideExpansion && lateralSpan >= 19.0)) &&
+      (penalty >= 1.15 || (isValidWideExpansion && lateralSpan >= 27.0 && d >= 26.0)) &&
       pComplete >= 0.48 &&
       mateClosestDefDist >= 3.4 &&
       (isGapRunner || mateClosestDefDist >= 3.8 || isValidWideExpansion) &&
@@ -1474,12 +1474,12 @@ export function evaluateCreativeCarrierAction(
 
     const preferOverTheTopLob =
       (isMidLobOpportunity || isLongPassOpportunity) &&
-      (penalty >= 0.90 ||
-        (isValidWideExpansion && lateralSpan >= 22.0 && d >= 21.0) ||
+      (penalty >= 1.12 ||
+        (isCrossFieldFlankSwitch && lateralSpan >= 34.0 && d >= 32.0) ||
         (isMovingGapRunner &&
-          d >= 20.0 &&
-          spaceBehindLine >= 16.0 &&
-          penalty >= 0.68));
+          d >= 24.0 &&
+          spaceBehindLine >= 18.0 &&
+          penalty >= 0.92));
 
     // Opportunity-Driven Through-Ball Gate: unlock incisive ground through-balls for deep vertical runs
     // behind the defensive line while keeping routine short/medium forward combinations on crisp LOW_PASS!
@@ -1545,8 +1545,8 @@ export function evaluateCreativeCarrierAction(
       lobArcTier = penalty >= 1.12 ? 2 : 1;
     } else if (isLongPassOpportunity) {
       if (
-        (penalty >= 0.88 && forwardProgression >= 5.0) ||
-        (isValidWideExpansion && lateralSpan >= 20.0 && d >= 21.0)
+        (penalty >= 1.08 && forwardProgression >= 6.0) ||
+        (isCrossFieldFlankSwitch && lateralSpan >= 34.0 && d >= 32.0)
       ) {
         passStyle = ActionType.LOB_PASS;
         lobArcTier = penalty >= 1.15 ? 2 : isValidWideExpansion && penalty < 0.55 ? 0 : 1;
@@ -1565,7 +1565,7 @@ export function evaluateCreativeCarrierAction(
     const laneZipMult = isAerialBypassLob
       ? isBoxCrasherTarget || isCrossFieldFlankSwitch
         ? 0.24
-        : 0.42
+        : 0.68
       : isMidOrLongLink
         ? 0.62
         : 1.0;
@@ -1662,9 +1662,11 @@ export function evaluateCreativeCarrierAction(
       const tacticalAerialVarietyBonus =
         isBoxCrasherTarget && passStyle === ActionType.LOB_PASS
           ? 0.34
-          : isAerialBypassLob && (isCrossFieldFlankSwitch || penalty >= 0.85 || isValidWideExpansion)
-            ? 0.26
-            : 0;
+          : isAerialBypassLob && isCrossFieldFlankSwitch
+            ? 0.24
+            : isAerialBypassLob && penalty >= 1.25
+              ? 0.04
+              : 0;
       const nonBoxLobPenalty =
         passStyle === ActionType.LOB_PASS && !isBoxCrasherTarget && !isCrossFieldFlankSwitch && penalty < 0.72
           ? 0.16

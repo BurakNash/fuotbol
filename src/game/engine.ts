@@ -893,8 +893,12 @@ export function arrangeSetPieceRestart(
     }
   }
 
-  // Push any other opponents at least 9.15m away on DFK/IDFK outside wall
-  if (restartType === RestartType.DFK || restartType === RestartType.IDFK) {
+  // Push any other opponents at least 9.15m away on DFK, IDFK, and CORNER restarts (IFAB Laws 13 & 17)
+  if (
+    restartType === RestartType.DFK ||
+    restartType === RestartType.IDFK ||
+    restartType === RestartType.CORNER
+  ) {
     for (let i = 0; i < players.length; i++) {
       const p = players[i];
       if (
@@ -1045,8 +1049,9 @@ export function arrangeSetPieceRestart(
     }
   }
 
-  // IFAB Law 15: Opponents must stand at least 2.5m away from the throw-in spot
+  // IFAB Law 15: Opponents must stand strictly inward (>= 3.8m inside touchline) & clear of throw lane
   if (restartType === RestartType.THROW_IN) {
+    const inwardZSign = -Math.sign(throwSpotZ || 1);
     for (let i = 0; i < players.length; i++) {
       const p = players[i];
       if (p.id === taker.id || p.team === takingTeam || p.role === PlayerRole.GK || isPlayerSentOff(state, p.id)) {
@@ -1055,11 +1060,15 @@ export function arrangeSetPieceRestart(
       const dx = p.pos.x - bx;
       const dz = p.pos.z - throwSpotZ;
       const d = Math.hypot(dx, dz);
-      if (d < 3.2) {
-        const pushX = d > 0.1 ? dx / d : -dir;
-        const pushZ = d > 0.1 ? dz / d : -Math.sign(throwSpotZ || 1);
-        p.pos.x = clamp(bx + pushX * 3.6, -PITCH_HALF_L + 1.2, PITCH_HALF_L - 1.2);
-        p.pos.z = clamp(throwSpotZ + pushZ * 3.6, -PITCH_HALF_W + 1.2, PITCH_HALF_W - 1.2);
+      const inwardDepth = PITCH_HALF_W - Math.abs(p.pos.z);
+      if (d < 4.2 || (Math.abs(dx) < 3.5 && inwardDepth < 3.5)) {
+        const pushX = Math.abs(dx) > 0.35 ? Math.sign(dx) * 1.5 : -dir * 1.5;
+        p.pos.x = clamp(bx + pushX, -PITCH_HALF_L + 1.5, PITCH_HALF_L - 1.5);
+        p.pos.z = clamp(
+          Math.sign(throwSpotZ || 1) * (PITCH_HALF_W - 3.9) + inwardZSign * 0.2,
+          -PITCH_HALF_W + 3.6,
+          PITCH_HALF_W - 3.6
+        );
         p.vel = { x: 0, y: 0, z: 0 };
         resetPlayerWorldFeetToNeutral(p);
       }
@@ -1475,10 +1484,14 @@ function updateAutoPlayerSwitch(state: MatchEngineState, manualSwitch: boolean, 
     return;
   }
 
+  const swRtEarly = getOrCreateRealismRuntime(state);
   if (ball.targetReceiverId && !manualSwitch) {
     const rec = players.find((p) => p.id === ball.targetReceiverId);
-    if (rec && rec.team === TeamSide.HOME) {
-      state.controlledPlayerId = rec.id;
+    if (rec && rec.team === TeamSide.HOME && ball.lastTouchTeam === TeamSide.HOME) {
+      if (state.controlledPlayerId !== rec.id) {
+        state.controlledPlayerId = rec.id;
+        swRtEarly.autoSwitchCooldownSec = 0.48;
+      }
       return;
     }
   }
@@ -1727,10 +1740,10 @@ export function resolveBallInteractions(state: MatchEngineState): void {
             ball.vel.z = deflectSide * (5.8 + ballSpeed * 0.20) * liveGkSave.gkParryWideMult;
             ball.vel.y = clamp(2.6 + (hitY - 0.8) * 0.9, 1.8, 4.8);
           } else {
-            // Strong palm parry pushing shot wide of the post (Aegis Reflex wrist stiffness amplifies wide deflection)
-            ball.vel.x = gkDir * (4.4 + ballSpeed * 0.22);
-            ball.vel.z = deflectSide * (7.8 + ballSpeed * 0.28) * liveGkSave.gkParryWideMult;
-            ball.vel.y = clamp(1.25 + (hitY - 0.8) * 0.88, 0.72, 4.0);
+            // Strong palm parry pushing shot wide outside the posts (never straight back onto the penalty spot)
+            ball.vel.x = gkDir * (1.8 + ballSpeed * 0.10);
+            ball.vel.z = deflectSide * Math.max(9.6, (8.8 + ballSpeed * 0.34) * liveGkSave.gkParryWideMult);
+            ball.vel.y = clamp(1.15 + (hitY - 0.8) * 0.82, 0.55, 3.6);
           }
 
           ball.spin.x = ball.vel.z * 1.4;
@@ -2752,7 +2765,7 @@ export function resolveBallInteractions(state: MatchEngineState): void {
       p.plantTimer = 0;
       p.scanTimer = 0;
       touchRt.poseLockTimer[touchSlot] = 0;
-      touchRt.dribbleTouchCooldown = Math.min(touchRt.dribbleTouchCooldown, 0.032);
+      touchRt.dribbleTouchCooldown = Math.max(touchRt.dribbleTouchCooldown, 0.105);
       touchRt.smoothLocomotionStage22[touchSlot] = Math.max(
         touchRt.smoothLocomotionStage22[touchSlot],
         p.isSprinting ? 6.2 : 5.0
@@ -3019,6 +3032,11 @@ export function resolveBallInteractions(state: MatchEngineState): void {
         p.trapStyle === 'thigh' ||
         isRaisedFootControl);
 
+    const pickupRt = getOrCreateRealismRuntime(state);
+    if (pickupRt.restartDoubleTouchPlayerId && pickupRt.restartDoubleTouchPlayerId !== p.id) {
+      pickupRt.restartDoubleTouchGuardSec = 0;
+      pickupRt.restartDoubleTouchPlayerId = null;
+    }
     ball.ownerId = isAirborneControlTouch ? null : p.id;
     ball.lastTouchTeam = p.team;
     ball.lastTouchPlayerId = p.id;
@@ -3404,7 +3422,10 @@ export function resolveBallInteractions(state: MatchEngineState): void {
         ball.ownerId = p.id;
         ball.lastTouchTeam = p.team;
         ball.lastTouchPlayerId = p.id;
+        ball.targetReceiverId = null;
         ball.stealImmunityTimer = 0.36;
+        stealRt.restartDoubleTouchGuardSec = 0;
+        stealRt.restartDoubleTouchPlayerId = null;
         onRefereeBallTouch(state, p, 'CONTROLLED_PLAY');
         if (p.team === TeamSide.HOME) {
           state.stats.homeTackles++;
@@ -3571,11 +3592,32 @@ export function stepMatchEngine(
 ): void {
   const dt = Math.min(rawDt, 0.05);
   state.tickCount++;
-  state.sounds = createEmptySounds();
+  if (state.sounds) {
+    const snd = state.sounds;
+    snd.kickLight = false;
+    snd.kickHeavy = false;
+    snd.kickLob = false;
+    snd.headerThud = false;
+    snd.slideTurf = false;
+    snd.bodyThud = false;
+    snd.whistleShort = false;
+    snd.whistleLong = false;
+    snd.postHit = false;
+    snd.goalCheer = false;
+    snd.crowdSwell = false;
+  } else {
+    state.sounds = createEmptySounds();
+  }
   state.slideSprayEvent.active = false;
   const swRt = getOrCreateRealismRuntime(state);
   if (swRt.autoSwitchCooldownSec > 0) {
     swRt.autoSwitchCooldownSec = Math.max(0, swRt.autoSwitchCooldownSec - dt);
+  }
+  if (swRt.restartDoubleTouchGuardSec > 0) {
+    swRt.restartDoubleTouchGuardSec = Math.max(0, swRt.restartDoubleTouchGuardSec - dt);
+    if (swRt.restartDoubleTouchGuardSec === 0) {
+      swRt.restartDoubleTouchPlayerId = null;
+    }
   }
 
   if (state.cameraTrauma > 0) {
@@ -3640,6 +3682,8 @@ export function stepMatchEngine(
     stepBallPhysics(state, dt);
     for (let i = 0; i < state.players.length; i++) {
       const p = state.players[i];
+      p.vel.x *= Math.exp(-6.5 * dt);
+      p.vel.z *= Math.exp(-6.5 * dt);
       stepForceDrivenPlayerLocomotion(p, 0, 0, 0, p.pelvisYaw, dt);
       stepDynamicCoMStability(p, dt);
       p.pos.x += p.vel.x * dt;
@@ -3652,6 +3696,8 @@ export function stepMatchEngine(
     getOrCreateCollisionRuntime(state).worldSteppedThisFrame = false;
     if (state.phaseTimer <= 0) {
       state.cameraTrauma = 0;
+      state.stats.lastEventBanner = null;
+      state.stats.bannerTimer = 0;
       state.phase = MatchPhase.LIVE;
       arrangeKickoffPositions(state);
       state.sounds.whistleShort = true;
@@ -3903,13 +3949,18 @@ export function stepMatchEngine(
           moveDirZ = (collectTarget.z - controlled.pos.z) / distToCollect;
           autoCollecting = true;
         }
-      } else if (inputLen > 0.05 && distToCollect < 3.2 && distToCollect > 0.45) {
+      } else if (
+        inputLen > 0.05 &&
+        distToCollect < 2.35 &&
+        distToCollect > 0.45 &&
+        !(rtReal.restartDoubleTouchGuardSec > 0 && rtReal.restartDoubleTouchPlayerId === controlled.id)
+      ) {
         const toBallX = (collectTarget.x - controlled.pos.x) / distToCollect;
         const toBallZ = (collectTarget.z - controlled.pos.z) / distToCollect;
         const alignDot = moveDirX * toBallX + moveDirZ * toBallZ;
-        if (alignDot > 0.15) {
-          const bx = moveDirX * 0.7 + toBallX * 0.3;
-          const bz = moveDirZ * 0.7 + toBallZ * 0.3;
+        if (alignDot > 0.32) {
+          const bx = moveDirX * 0.78 + toBallX * 0.22;
+          const bz = moveDirZ * 0.78 + toBallZ * 0.22;
           const bl = Math.hypot(bx, bz) || 1;
           moveDirX = bx / bl;
           moveDirZ = bz / bl;
@@ -3937,7 +3988,7 @@ export function stepMatchEngine(
       controlled.isSprinting = false;
       if (state.activeRestart) {
         controlled.pos.x = state.activeRestart.spot.x;
-        controlled.pos.z = Math.sign(state.activeRestart.spot.z || 1) * (PITCH_HALF_W - 0.12);
+        controlled.pos.z = Math.sign(state.activeRestart.spot.z || 1) * (PITCH_HALF_W + 0.18);
       }
       const inwardSign = -Math.sign(controlled.pos.z || 1);
       if (inputLen > 0.05) {
@@ -4572,6 +4623,14 @@ export function stepNearbyBallCatchAndJumpLungeZeroGC(
     const predBallY = ball.pos.y + ball.vel.y * tStar - 0.5 * BALL_GRAVITY * tStar * tStar;
     // Friendly receivers on routine low passes should run and trap normally instead of launching tackle lunges
     if (ball.lastTouchTeam === p.team && predBallY < 0.92 * PLAYER_HEIGHT_SCALE && closestDist > 0.95) {
+      continue;
+    }
+    if (
+      ball.lastTouchTeam === p.team &&
+      ball.targetReceiverId === p.id &&
+      predBallY < 0.78 * PLAYER_HEIGHT_SCALE &&
+      closestDist > 0.35
+    ) {
       continue;
     }
     // For incoming passes dead-on to body/feet (< 0.20m lateral miss up to waist height), let clean first-touch trap control it; for passes moving beside/high, reach leg or jump!

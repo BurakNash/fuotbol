@@ -1,5 +1,6 @@
 import { PITCH_HALF_L, PITCH_HALF_W } from '../constants';
 import { clamp, distXZ, getAttackDir } from '../physics';
+import { getOrCreateRealismRuntime } from '../realismRuntime';
 import { isPlayerSentOff } from '../refereeFSM';
 import { InputSnapshot, MatchEngineState, PlayerRole, PlayerState, TeamSide } from '../types';
 import { getTeamPressing } from './defense';
@@ -320,5 +321,6 @@ export function selectPredictivePlayerSwitch(
   if (best) {
     state.controlledPlayerId = best.id;
     rt.playerLockedId = homeHasBall ? best.id : null;
+    getOrCreateRealismRuntime(state).autoSwitchCooldownSec = 0.95;
   }
 }

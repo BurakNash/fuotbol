@@ -13,6 +13,7 @@ import { ScoreboardBar, ScoreboardBarRefs } from './ScoreboardBar';
 
 export interface HudLiveRefs extends ScoreboardBarRefs {
   skillPlayerNameEl?: HTMLSpanElement | null;
+  skillPlayerStaminaBarEl?: HTMLDivElement | null;
   goalLowerThirdWrapEl?: HTMLDivElement | null;
   goalLowerThirdScorerEl?: HTMLSpanElement | null;
   goalLowerThirdMetaEl?: HTMLSpanElement | null;
@@ -101,6 +102,12 @@ export function syncLiveHudElements(
     if (!ctrl && state.players.length > 0) ctrl = state.players[0];
     if (ctrl) {
       refs.skillPlayerNameEl.textContent = `#${ctrl.shirtNumber} ${ctrl.name}`;
+      if (refs.skillPlayerStaminaBarEl) {
+        const stam01 = Math.max(0.04, Math.min(1, (ctrl.stamina ?? 100) / 100));
+        refs.skillPlayerStaminaBarEl.style.transform = `scaleX(${stam01.toFixed(3)})`;
+        refs.skillPlayerStaminaBarEl.style.backgroundColor =
+          stam01 > 0.55 ? '#34d399' : stam01 > 0.28 ? '#fbbf24' : '#f43f5e';
+      }
     }
   }
 
@@ -296,6 +303,9 @@ export const MatchHUD: React.FC<MatchHUDProps> = ({
           onToggleSkillsDrawer={() => setSkillsDrawerOpen((prev) => !prev)}
           playerNameRef={(el) => {
             hudRefs.current.skillPlayerNameEl = el;
+          }}
+          playerStaminaBarRef={(el) => {
+            hudRefs.current.skillPlayerStaminaBarEl = el;
           }}
         />
       </div>

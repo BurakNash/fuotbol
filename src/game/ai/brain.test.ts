@@ -334,7 +334,7 @@ test('PBT-TG-3: Bit-identical determinism under Mulberry32 seed 0x51a7c0de and <
   const idle = makeIdle({ aiAutoPlay: true });
 
   const warmup = createInitialMatchState(DifficultyLevel.WORLD_CLASS, TurfSurfacePreset.DRY_GRASS, 0x51a7c0de);
-  for (let w = 0; w < 12; w++) stepMatchEngine(warmup, idle, 1 / 60);
+  for (let w = 0; w < 360; w++) stepMatchEngine(warmup, idle, 1 / 60);
 
   const pairSamples = new Float64Array(180);
   for (let i = 0; i < 180; i++) {

@@ -142,6 +142,8 @@ export interface RealismRuntime {
   isCatchingBallTurn22: Uint8Array; // [22] 1 when actively turning/chasing off-ball to catch/intercept ball (+50% turn authority, never when kicking)
   catchLungeCooldown22: Float32Array; // [22] Cooldown (s) between extended-leg / large-step jumping ball-catch lunges
   autoSwitchCooldownSec: number;
+  restartDoubleTouchGuardSec: number;
+  restartDoubleTouchPlayerId: string | null;
   prevOwnerWasNull: number;
   lastPossessionTeam: number; // -1 none, 0 HOME, 1 AWAY
   turnoverSlingshotTimer: Float32Array; // [2] 100ms Turnover Slingshot adrenaline window per team
@@ -299,6 +301,8 @@ function createRealismRuntime(): RealismRuntime {
     isCatchingBallTurn22: new Uint8Array(22),
     catchLungeCooldown22: new Float32Array(22),
     autoSwitchCooldownSec: 0,
+    restartDoubleTouchGuardSec: 0,
+    restartDoubleTouchPlayerId: null,
     prevOwnerWasNull: 1,
     lastPossessionTeam: -1,
     turnoverSlingshotTimer: new Float32Array(2),
@@ -368,35 +372,77 @@ export function getPlayerSlot(p: PlayerState): number {
 let _mruState: MatchEngineState | null = null;
 let _mruRt: RealismRuntime | null = null;
 let _mruSurface: TurfSurfacePreset = TurfSurfacePreset.DRY_GRASS;
+let _mruFirstPlayer: PlayerState | null = null;
+let _mruState2: MatchEngineState | null = null;
+let _mruRt2: RealismRuntime | null = null;
+let _mruSurface2: TurfSurfacePreset = TurfSurfacePreset.DRY_GRASS;
+let _mruFirstPlayer2: PlayerState | null = null;
 const _boundFirstPlayerMap = new WeakMap<RealismRuntime, PlayerState>();
 const _boundSurfaceMap = new WeakMap<RealismRuntime, TurfSurfacePreset>();
+
+function promoteRealismMru(
+  state: MatchEngineState,
+  rt: RealismRuntime,
+  firstPlayer: PlayerState | null
+): void {
+  if (_mruState !== state) {
+    _mruState2 = _mruState;
+    _mruRt2 = _mruRt;
+    _mruSurface2 = _mruSurface;
+    _mruFirstPlayer2 = _mruFirstPlayer;
+  }
+  _mruState = state;
+  _mruRt = rt;
+  _mruSurface = state.surface;
+  _mruFirstPlayer = firstPlayer;
+}
 
 export function bindStatePlayersToRealismRuntime(
   state: MatchEngineState,
   rt: RealismRuntime
 ): void {
+  const firstPlayer = state.players.length > 0 ? state.players[0] : null;
+  if (
+    (state === _mruState && _mruRt === rt && _mruSurface === state.surface && _mruFirstPlayer === firstPlayer) ||
+    (state === _mruState2 && _mruRt2 === rt && _mruSurface2 === state.surface && _mruFirstPlayer2 === firstPlayer)
+  ) {
+    promoteRealismMru(state, rt, firstPlayer);
+    return;
+  }
+  if (_boundSurfaceMap.get(rt) === state.surface && _boundFirstPlayerMap.get(rt) === firstPlayer) {
+    promoteRealismMru(state, rt, firstPlayer);
+    return;
+  }
   for (let i = 0; i < state.players.length; i++) {
     _playerRuntimeMap.set(state.players[i], rt);
     _playerSurfaceMap.set(state.players[i], state.surface);
   }
-  if (state.players.length > 0) {
-    _boundFirstPlayerMap.set(rt, state.players[0]);
+  if (firstPlayer !== null) {
+    _boundFirstPlayerMap.set(rt, firstPlayer);
   }
   _boundSurfaceMap.set(rt, state.surface);
-  _mruState = state;
-  _mruRt = rt;
-  _mruSurface = state.surface;
+  promoteRealismMru(state, rt, firstPlayer);
 }
 
 export function getOrCreateRealismRuntime(state: MatchEngineState): RealismRuntime {
+  const firstPlayer = state.players.length > 0 ? state.players[0] : null;
   if (
     state === _mruState &&
     _mruRt !== null &&
     state.surface === _mruSurface &&
-    state.players.length > 0 &&
-    _boundFirstPlayerMap.get(_mruRt) === state.players[0]
+    firstPlayer === _mruFirstPlayer
   ) {
     return _mruRt;
+  }
+  if (
+    state === _mruState2 &&
+    _mruRt2 !== null &&
+    state.surface === _mruSurface2 &&
+    firstPlayer === _mruFirstPlayer2
+  ) {
+    const rtHit = _mruRt2;
+    promoteRealismMru(state, rtHit, firstPlayer);
+    return rtHit;
   }
   let rt = _runtimeMap.get(state);
   if (!rt) {
@@ -405,24 +451,20 @@ export function getOrCreateRealismRuntime(state: MatchEngineState): RealismRunti
     bindStatePlayersToRealismRuntime(state, rt);
     return rt;
   }
-  if (
-    _boundSurfaceMap.get(rt) !== state.surface ||
-    (state.players.length > 0 && _boundFirstPlayerMap.get(rt) !== state.players[0])
-  ) {
-    bindStatePlayersToRealismRuntime(state, rt);
-  } else {
-    _mruState = state;
-    _mruRt = rt;
-    _mruSurface = state.surface;
-  }
+  bindStatePlayersToRealismRuntime(state, rt);
   return rt;
 }
 
 export function getOrCreatePlayerRealismRuntime(p: PlayerState): RealismRuntime {
+  const slot = (p.team === TeamSide.HOME ? 0 : 11) + p.index;
   if (_mruState !== null && _mruRt !== null) {
-    const slot = (p.team === TeamSide.HOME ? 0 : 11) + p.index;
     if (slot >= 0 && slot < _mruState.players.length && _mruState.players[slot] === p) {
       return _mruRt;
+    }
+  }
+  if (_mruState2 !== null && _mruRt2 !== null) {
+    if (slot >= 0 && slot < _mruState2.players.length && _mruState2.players[slot] === p) {
+      return _mruRt2;
     }
   }
   let rt = _playerRuntimeMap.get(p);
@@ -434,10 +476,15 @@ export function getOrCreatePlayerRealismRuntime(p: PlayerState): RealismRuntime 
 }
 
 export function getPlayerSurfacePreset(p: PlayerState): TurfSurfacePreset {
+  const slot = (p.team === TeamSide.HOME ? 0 : 11) + p.index;
   if (_mruState !== null) {
-    const slot = (p.team === TeamSide.HOME ? 0 : 11) + p.index;
     if (slot >= 0 && slot < _mruState.players.length && _mruState.players[slot] === p) {
       return _mruSurface;
+    }
+  }
+  if (_mruState2 !== null) {
+    if (slot >= 0 && slot < _mruState2.players.length && _mruState2.players[slot] === p) {
+      return _mruSurface2;
     }
   }
   return _playerSurfaceMap.get(p) ?? TurfSurfacePreset.DRY_GRASS;
@@ -532,6 +579,8 @@ export function resetRealismRuntime(state: MatchEngineState): void {
   rt.isCatchingBallTurn22.fill(0);
   rt.catchLungeCooldown22.fill(0);
   rt.autoSwitchCooldownSec = 0;
+  rt.restartDoubleTouchGuardSec = 0;
+  rt.restartDoubleTouchPlayerId = null;
   rt.prevOwnerWasNull = 1;
   rt.lastPossessionTeam = -1;
   rt.turnoverSlingshotTimer.fill(0);

@@ -838,7 +838,10 @@ export function findBestPassTarget(
   const strictMatch = searchWithMinDot(0.72);
   if (strictMatch) return strictMatch;
 
-  return searchWithMinDot(0.28);
+  const midConeMatch = searchWithMinDot(0.28);
+  if (midConeMatch) return midConeMatch;
+
+  return searchWithMinDot(0.08);
 }
 
 /** Finds arrow-aligned runner & power-scaled space lead point for Through Ball (E) */
@@ -4120,6 +4123,9 @@ export function performOverheadThrowIn(
   colRt.selfHitGuardTimer = BALL_SELF_HIT_GUARD_SEC;
   colRt.lastTrackedOwnerId = null;
   colRt.lastTrackedTouchPlayerId = thrower.id;
+  const throwRealRt = getOrCreateRealismRuntime(state);
+  throwRealRt.restartDoubleTouchGuardSec = 1.05;
+  throwRealRt.restartDoubleTouchPlayerId = thrower.id;
 
   let target = explicitTarget || findBestPassTarget(thrower, players, nx, nz, false, pClamped);
   if (!target || Math.abs(target.pos.z) > PITCH_HALF_W - 1.4) {

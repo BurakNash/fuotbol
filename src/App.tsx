@@ -11,6 +11,10 @@ import {
   syncLiveHudElements,
 } from './components/MatchHUD';
 import { MatchStatusModal } from './components/StatusModals';
+import {
+  Tactical2DCanvasController,
+  Tactical2DFallbackCanvas,
+} from './components/Tactical2DFallbackCanvas';
 import { TitleScreen } from './components/TitleScreen';
 import { StadiumAudio } from './game/audio';
 import {
@@ -91,6 +95,10 @@ export default function App() {
   const [webglError, setWebglError] = useState<string | null>(null);
   const [webglContextLost, setWebglContextLost] = useState(false);
   const [webglRetryNonce, setWebglRetryNonce] = useState(0);
+  const [fallback2DActive, setFallback2DActive] = useState<boolean>(
+    searchParams?.get('mode') === '2d'
+  );
+  const tactical2DCtrlRef = useRef<Tactical2DCanvasController | null>(null);
 
   // Discrete HUD React state (updated ONLY when score, half, active player ID, cards, toast, or phase changes)
   const [hudDiscrete, setHudDiscrete] = useState<{
@@ -151,6 +159,7 @@ export default function App() {
     powerLabelEl: null,
     powerValueEl: null,
     skillPlayerNameEl: null,
+    skillPlayerStaminaBarEl: null,
     goalLowerThirdWrapEl: null,
     goalLowerThirdScorerEl: null,
     goalLowerThirdMetaEl: null,
@@ -283,6 +292,12 @@ export default function App() {
       document.activeElement.blur();
     }
     clearInputs();
+    if (
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('mode') !== '2d'
+    ) {
+      setFallback2DActive(false);
+    }
     setWebglError(null);
     setWebglContextLost(false);
     replayBufferRef.current.reset();
@@ -333,6 +348,7 @@ export default function App() {
 
   const handleReturnTitle = useCallback(() => {
     clearInputs();
+    setFallback2DActive(false);
     setWebglError(null);
     setWebglContextLost(false);
     replayBufferRef.current.reset();
@@ -351,10 +367,16 @@ export default function App() {
   }, [clearInputs, syncDiscreteHudFromEngine]);
 
   const handleRetryWebGL = useCallback(() => {
+    setFallback2DActive(false);
     setWebglError(null);
     setWebglContextLost(false);
     setWebglRetryNonce((n) => n + 1);
   }, []);
+
+  const handleLaunch2DFallback = useCallback(() => {
+    clearInputs();
+    setFallback2DActive(true);
+  }, [clearInputs]);
 
   const handleToggleMute = useCallback(() => {
     audioRef.current.toggleMute();
@@ -596,11 +618,13 @@ export default function App() {
 
   const isActiveMatchShell = shellState !== 'title';
 
-  // Mount Three.js WebGLRenderer & Stadium Scene ONLY while actively playing/paused/gameover
+  // Mount Three.js WebGLRenderer & Stadium Scene ONLY while actively playing/paused/gameover (and not in 2D Tactical Fallback)
   useEffect(() => {
-    if (!isActiveMatchShell) {
-      setWebglError(null);
-      setWebglContextLost(false);
+    if (!isActiveMatchShell || fallback2DActive) {
+      if (!isActiveMatchShell) {
+        setWebglError(null);
+        setWebglContextLost(false);
+      }
       return;
     }
     const container = canvasMountRef.current;
@@ -937,7 +961,124 @@ export default function App() {
       sceneCtrl.dispose();
       sceneCtrlRef.current = null;
     };
-  }, [isActiveMatchShell, webglRetryNonce, syncDiscreteHudFromEngine]);
+  }, [isActiveMatchShell, fallback2DActive, webglRetryNonce, syncDiscreteHudFromEngine]);
+
+  // Run 60Hz MatchEngine + 2D Tactical Canvas loop whenever 2D Tactical View is active
+  useEffect(() => {
+    if (!isActiveMatchShell || !fallback2DActive) return;
+
+    let rafId = 0;
+    let cancelled = false;
+    let lastTime = performance.now();
+
+    const tick2D = () => {
+      if (cancelled) return;
+      const now = performance.now();
+      const frameWallDt = Math.min(0.036, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+      const simDt = frameWallDt * GAMEPLAY_TEMPO_SCALE;
+
+      const held = keysHeldRef.current;
+      const tackleConsumed = tackleConsumedKeysRef.current;
+      const arrowX = (held.has('ArrowRight') ? 1 : 0) - (held.has('ArrowLeft') ? 1 : 0);
+      const arrowZ = (held.has('ArrowDown') ? 1 : 0) - (held.has('ArrowUp') ? 1 : 0);
+      const aimAngleWorld = Math.hypot(arrowX, arrowZ) > 0.05 ? Math.atan2(arrowZ, arrowX) : null;
+
+      if (shellStateRef.current === 'playing') {
+        const sprintHeld = held.has('KeyW') || held.has('ShiftLeft') || held.has('ShiftRight');
+        const lowPassHeld = held.has('KeyS') && !tackleConsumed.has('KeyS');
+        const lobHeld = held.has('KeyA') && !tackleConsumed.has('KeyA');
+        const throughHeld = held.has('KeyE') && !tackleConsumed.has('KeyE');
+        const shootHeld = held.has('KeyD') && !tackleConsumed.has('KeyD');
+
+        const timers = holdTimersRef.current;
+        if (lowPassHeld) timers.lowPass = Math.min(0.64, timers.lowPass + simDt);
+        if (lobHeld) timers.lob = Math.min(0.64, timers.lob + simDt);
+        if (throughHeld) timers.through = Math.min(0.64, timers.through + simDt);
+        if (shootHeld) timers.shoot = Math.min(0.64, timers.shoot + simDt);
+
+        const lowPassFire = oneShotEdgesRef.current.lowPassReleased || (lowPassHeld && timers.lowPass >= 0.6);
+        const lobFire = oneShotEdgesRef.current.lobReleased || (lobHeld && timers.lob >= 0.6);
+        const throughFire = oneShotEdgesRef.current.throughReleased || (throughHeld && timers.through >= 0.6);
+        const shootFire = oneShotEdgesRef.current.shootReleased || (shootHeld && timers.shoot >= 0.6);
+
+        const computeCharge = (isFiring: boolean, isHolding: boolean, t: number, minTap: number) =>
+          isFiring ? Math.min(1, Math.max(minTap, t / 0.54)) : isHolding ? Math.min(1, Math.max(0.08, t / 0.54)) : 0;
+
+        const anyUserKeyActive =
+          Math.hypot(arrowX, arrowZ) > 0.05 ||
+          sprintHeld ||
+          held.has('KeyS') ||
+          held.has('KeyA') ||
+          held.has('KeyE') ||
+          held.has('KeyD') ||
+          held.has('KeyF') ||
+          oneShotEdgesRef.current.switchPlayer;
+
+        if (anyUserKeyActive || engineRef.current.phase !== MatchPhase.LIVE) {
+          userIdleWallSecRef.current = 0;
+        } else {
+          userIdleWallSecRef.current += frameWallDt;
+        }
+
+        const snapshot: InputSnapshot = {
+          moveX: arrowX,
+          moveZ: arrowZ,
+          sprintHeld,
+          lowPassHeld,
+          lowPassJustReleased: lowPassFire,
+          lowPassCharge: computeCharge(lowPassFire, lowPassHeld, timers.lowPass, 0.24),
+          lobHeld,
+          lobJustPressed: oneShotEdgesRef.current.lobPressed,
+          lobJustReleased: lobFire,
+          lobCharge: computeCharge(lobFire, lobHeld, timers.lob, 0.28),
+          throughHeld,
+          throughJustReleased: throughFire,
+          throughCharge: computeCharge(throughFire, throughHeld, timers.through, 0.28),
+          shootHeld,
+          shootJustPressed: oneShotEdgesRef.current.shootPressed,
+          shootJustReleased: shootFire,
+          shootCharge: computeCharge(shootFire, shootHeld, timers.shoot, 0.34),
+          switchJustPressed: oneShotEdgesRef.current.switchPlayer,
+          finesseHeld: held.has('KeyF'),
+          aiAutoPlay: userIdleWallSecRef.current >= USER_IDLE_AI_TAKEOVER_SECONDS,
+        };
+
+        oneShotEdgesRef.current.lobPressed = false;
+        oneShotEdgesRef.current.shootPressed = false;
+        oneShotEdgesRef.current.lowPassReleased = false;
+        oneShotEdgesRef.current.lobReleased = false;
+        oneShotEdgesRef.current.throughReleased = false;
+        oneShotEdgesRef.current.shootReleased = false;
+        oneShotEdgesRef.current.switchPlayer = false;
+        if (lowPassFire) { timers.lowPass = 0; if (held.has('KeyS')) tackleConsumed.add('KeyS'); }
+        if (lobFire) { timers.lob = 0; if (held.has('KeyA')) tackleConsumed.add('KeyA'); }
+        if (throughFire) { timers.through = 0; if (held.has('KeyE')) tackleConsumed.add('KeyE'); }
+        if (shootFire) { timers.shoot = 0; if (held.has('KeyD')) tackleConsumed.add('KeyD'); }
+
+        const prevPhase = engineRef.current.phase;
+        stepMatchEngine(engineRef.current, snapshot, simDt);
+        const st = engineRef.current;
+        audioRef.current.processEvents(st.sounds);
+        if (st.phase === MatchPhase.FULLTIME && prevPhase !== MatchPhase.FULLTIME) {
+          syncDiscreteHudFromEngine(true);
+          setShellState('gameover');
+        } else {
+          syncDiscreteHudFromEngine(false);
+        }
+        syncLiveHudElements(hudRefs.current, st);
+      }
+
+      tactical2DCtrlRef.current?.renderStep(engineRef.current, aimAngleWorld);
+      rafId = window.requestAnimationFrame(tick2D);
+    };
+
+    rafId = window.requestAnimationFrame(tick2D);
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(rafId);
+    };
+  }, [isActiveMatchShell, fallback2DActive, syncDiscreteHudFromEngine]);
 
   return (
     <main data-state={shellState} className="relative w-full h-full overflow-hidden bg-[#070d0c]">
@@ -948,8 +1089,13 @@ export default function App() {
         className="fixed inset-0 w-full h-full"
       />
 
+      {/* Hardware-Independent 2D Tactical Pitch View when WebGL is unavailable or ?mode=2d */}
+      {shellState !== 'title' && fallback2DActive && (
+        <Tactical2DFallbackCanvas controllerRef={tactical2DCtrlRef} />
+      )}
+
       {/* WebGL / GPU Fallback Message when 3D context is unavailable or lost */}
-      {shellState !== 'title' && (webglError !== null || webglContextLost) && (
+      {shellState !== 'title' && !fallback2DActive && (webglError !== null || webglContextLost) && (
         <WebGLFallbackCard
           errorMessage={
             webglError ??
@@ -958,6 +1104,7 @@ export default function App() {
           isContextLoss={webglError === null && webglContextLost}
           onRetry={handleRetryWebGL}
           onBackToTitle={handleReturnTitle}
+          onPlay2DFallback={handleLaunch2DFallback}
         />
       )}
 
@@ -965,7 +1112,7 @@ export default function App() {
       {shellState === 'title' && <TitleScreen onStartMatch={handleStartMatch} />}
 
       {/* Live Playing Match HUD */}
-      {shellState !== 'title' && webglError === null && !webglContextLost && (
+      {shellState !== 'title' && (fallback2DActive || (webglError === null && !webglContextLost)) && (
         <MatchHUD
           homeScore={hudDiscrete.homeScore}
           awayScore={hudDiscrete.awayScore}

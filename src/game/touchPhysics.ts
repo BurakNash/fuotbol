@@ -384,18 +384,18 @@ export function stepDiscreteDribbleTouchZeroGC(
       !nearPitchLineNoKnockOn &&
       !isCurvingRun &&
       owner.isSprinting &&
-      ownerSpd > 5.15 &&
-      owner.stamina > 12 &&
-      openSpaceAhead >= 10.5 &&
-      facingMoveCos >= 0.982 &&
-      headingChangeCos >= 0.990;
+      ownerSpd > 5.45 &&
+      owner.stamina > 16 &&
+      openSpaceAhead >= 16.0 &&
+      facingMoveCos >= 0.988 &&
+      headingChangeCos >= 0.993;
 
     const knockOnActive =
       !nearPitchLineNoKnockOn &&
       !isCurvingRun &&
       owner.isSprinting &&
-      ownerSpd > 4.8 &&
-      openSpaceAhead >= 9.0 &&
+      ownerSpd > 5.1 &&
+      openSpaceAhead >= 13.5 &&
       (canKnockOnSurge || rt.knockOnSurgeTimer[slot] > 0.05);
 
     const space01 = clamp((openSpaceAhead - 8.5) / 11.0, 0, 1);
@@ -683,19 +683,19 @@ export function stepDiscreteDribbleTouchZeroGC(
         rt.sprintLaunchTimer[slot] = Math.max(rt.sprintLaunchTimer[slot], 0.64);
         triggerKnockOnSurgeZeroGC(state, owner, 1.55);
 
-        const skillReach = 0.34 + dribbleSkill01 * 0.42;
+        const skillReach = 0.26 + dribbleSkill01 * 0.32;
         const surgeSep = clamp(
-          1.34 + space01 * skillReach + ownerSpd * 0.032 * surfaceSlip,
-          1.26,
-          Math.min(maxAllowedDist - 0.10, 1.88)
+          1.16 + space01 * skillReach + ownerSpd * 0.025 * surfaceSlip,
+          1.12,
+          Math.min(maxAllowedDist - 0.10, 1.62)
         );
         const lateralJitter =
-          activeFootSign * (1.0 - tightControlSkill * 0.85) * 0.016 * PLAYER_WIDTH_SCALE;
+          activeFootSign * (1.0 - tightControlSkill * 0.85) * 0.014 * PLAYER_WIDTH_SCALE;
         const surgeSpd = Math.min(
-          ownerSpd + 3.45 + dribbleSkill01 * 0.65,
+          ownerSpd + 2.25 + dribbleSkill01 * 0.48,
           Math.max(
-            ownerSpd * (1.17 + space01 * 0.07 + dribbleSkill01 * 0.06) * surfaceSlip,
-            ownerSpd + surgeSep * (1.26 + dribbleSkill01 * 0.24)
+            ownerSpd * (1.13 + space01 * 0.05 + dribbleSkill01 * 0.05) * surfaceSlip,
+            ownerSpd + surgeSep * (1.08 + dribbleSkill01 * 0.20)
           )
         );
         ball.vel.x = moveDirX * surgeSpd - moveDirZ * lateralJitter;

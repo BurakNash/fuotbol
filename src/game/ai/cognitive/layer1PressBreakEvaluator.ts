@@ -420,14 +420,14 @@ export function buildLayer1CarrierDirectiveZeroGC(
   const fwdProg = (tx - carrier.pos.x) * cDir;
   const latDist = Math.abs(tz - carrier.pos.z);
   const isFlankCrossDir =
-    carrier.pos.x * cDir > PITCH_HALF_L - 44.0 &&
-    Math.abs(carrier.pos.z) > 13.5 &&
-    Math.abs(tz) < 19.5 &&
+    carrier.pos.x * cDir > PITCH_HALF_L - 36.0 &&
+    Math.abs(carrier.pos.z) > 14.5 &&
+    Math.abs(tz) < 18.5 &&
     dist >= 9.0;
 
   if (kind === OnBallActionKind.TEMPO_SWITCH) {
     out.deliveryArchetype =
-      isFlankCrossDir || (dist >= 20.5 && (latDist >= 16.0 || fwdProg >= 9.0))
+      isFlankCrossDir || (dist >= 27.5 && latDist >= 23.0)
         ? PassDeliveryArchetype.BACKSPIN_LOFT
         : dist > 18.0
           ? PassDeliveryArchetype.TOPSPIN_SKIP
@@ -444,9 +444,8 @@ export function buildLayer1CarrierDirectiveZeroGC(
       false
     );
     const loftThrough =
-      (dist >= 20.5 && latDist >= 16.0) ||
-      (gndCorr.clearProbability < 0.50 && dist >= 13.5) ||
-      (dist >= 24.0 && ((carrier.index + state.tickCount) % 2 === 0));
+      (dist >= 29.0 && latDist >= 23.0) ||
+      (gndCorr.clearProbability < 0.38 && dist >= 15.0);
     out.deliveryArchetype = loftThrough
       ? PassDeliveryArchetype.BACKSPIN_LOFT
       : state.surface === TurfSurfacePreset.WET_GRASS || dist > 22
@@ -475,7 +474,7 @@ export function buildLayer1CarrierDirectiveZeroGC(
             false
           ).clearProbability
         : 1.0;
-    if (isFlankCrossDir || (dist >= 20.5 && latDist >= 16.0) || (dist >= 10.5 && gndCheck < 0.46 && fwdProg >= 2.0)) {
+    if (isFlankCrossDir || (dist >= 28.0 && latDist >= 23.0) || (dist >= 12.5 && gndCheck < 0.36 && fwdProg >= 3.0)) {
       out.deliveryArchetype = PassDeliveryArchetype.BACKSPIN_LOFT;
     } else if (rec && (rec.vel.x * cDir > 1.05 || rec.tacticalIntent === TacticalIntent.RUN_THROUGH) && fwdProg >= 2.4 && dist >= 10.0) {
       out.actionKind = OnBallActionKind.THROUGH_BALL;

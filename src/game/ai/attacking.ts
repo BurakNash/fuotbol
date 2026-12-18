@@ -9,6 +9,7 @@ import {
 import {
   clamp,
   distXZ,
+  evaluatePassLaneBlockPenalty,
   performBallAction,
   performOverheadThrowIn,
   queueOrPerformBallActionWithTurnZeroGC,
@@ -2394,9 +2395,16 @@ export function executeAttackingSetPieceKick(
       isKickoff && (mate.role === PlayerRole.CM || mate.shirtNumber === 10 || mate.shirtNumber === 8 || mate.shirtNumber === 6)
         ? 6.0
         : 0;
+    const { penalty: setPieceLanePen } = evaluatePassLaneBlockPenalty(
+      p.pos,
+      mate.pos,
+      p.team,
+      state.players
+    );
     const score =
       nearestOpp * 1.35 +
-      rolePref +
+      rolePref -
+      setPieceLanePen * 1.45 +
       (isKickoff ? -Math.abs(d - 11.5) * 0.45 : (mate.pos.x - p.pos.x) * dir * 0.25);
     if (score > bestScore) {
       bestScore = score;

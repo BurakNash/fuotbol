@@ -980,9 +980,11 @@ export function stepGoalCelebrationAndReactionsZeroGC(
     }
     if (scorerIdx < 0) {
       let bestD = 999;
+      const refX = Math.abs(ball.passOrigin.x) > 0.01 || Math.abs(ball.passOrigin.z) > 0.01 ? ball.passOrigin.x : ball.pos.x;
+      const refZ = Math.abs(ball.passOrigin.x) > 0.01 || Math.abs(ball.passOrigin.z) > 0.01 ? ball.passOrigin.z : ball.pos.z;
       for (let i = 0; i < count; i++) {
         if (players[i].team === scoringTeam && players[i].role !== PlayerRole.GK) {
-          const d = Math.hypot(players[i].pos.x - ball.pos.x, players[i].pos.z - ball.pos.z);
+          const d = Math.hypot(players[i].pos.x - refX, players[i].pos.z - refZ);
           if (d < bestD) {
             bestD = d;
             scorerIdx = i;

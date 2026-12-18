@@ -234,7 +234,7 @@ export function stepAttackingCognitivePipelineZeroGC(
         swDist >= 9.0;
       const pref =
         isFlankCrossPref ||
-        (act === OnBallActionKind.TEMPO_SWITCH && swDist >= 19.5 && (swLat >= 15.0 || swFwd >= 9.0))
+        (act === OnBallActionKind.TEMPO_SWITCH && swDist >= 27.5 && swLat >= 23.0)
           ? PassDeliveryArchetype.BACKSPIN_LOFT
           : act === OnBallActionKind.THROUGH_BALL || act === OnBallActionKind.TEMPO_SWITCH
             ? PassDeliveryArchetype.TOPSPIN_SKIP

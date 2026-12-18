@@ -74,6 +74,10 @@ export interface RefereeRuntime {
 }
 
 const REFEREE_MAP = new WeakMap<MatchEngineState, RefereeRuntime>();
+let _refMruState0: MatchEngineState | null = null;
+let _refMruRt0: RefereeRuntime | null = null;
+let _refMruState1: MatchEngineState | null = null;
+let _refMruRt1: RefereeRuntime | null = null;
 
 const OFFSIDE_EXEMPT_RESTARTS = new Set<RestartType>([
   RestartType.CORNER,
@@ -87,7 +91,12 @@ export function getOrCreateRefereeRuntime(
   state: MatchEngineState,
   seedOverride?: number
 ): RefereeRuntime {
-  let rt = REFEREE_MAP.get(state);
+  let rt: RefereeRuntime | undefined =
+    state === _refMruState0 && _refMruRt0 !== null
+      ? _refMruRt0
+      : state === _refMruState1 && _refMruRt1 !== null
+        ? _refMruRt1
+        : REFEREE_MAP.get(state);
   if (!rt) {
     rt = {
       rng: new Mulberry32(seedOverride ?? 0x51a7c0de),
@@ -113,6 +122,12 @@ export function getOrCreateRefereeRuntime(
     rt.queuedInfractions.length = 0;
   }
   rt.lastResetHalfClock = state.stats.halfClockSeconds;
+  if (_refMruState0 !== state) {
+    _refMruState1 = _refMruState0;
+    _refMruRt1 = _refMruRt0;
+    _refMruState0 = state;
+    _refMruRt0 = rt;
+  }
   return rt;
 }
 
@@ -129,7 +144,8 @@ export function getMatchRng(state: MatchEngineState): Mulberry32 {
 }
 
 export function isPlayerSentOff(state: MatchEngineState, playerId: string): boolean {
-  return getOrCreateRefereeRuntime(state).sentOffIds.has(playerId);
+  const rt = getOrCreateRefereeRuntime(state);
+  return rt.sentOffIds.size > 0 && rt.sentOffIds.has(playerId);
 }
 
 export function clearRefereeTransientState(state: MatchEngineState): void {

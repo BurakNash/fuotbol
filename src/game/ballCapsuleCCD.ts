@@ -1063,8 +1063,13 @@ export function resolveBallPlayerDeflectionZeroGC(
   ball.spin.y = finiteOr(ball.spin.y + tauY / BALL_INERTIA, 0);
   ball.spin.z = finiteOr(ball.spin.z + tauZ / BALL_INERTIA, 0);
 
-  ball.lastTouchTeam = p.team;
-  ball.lastTouchPlayerId = p.id;
+  const isPassiveDeflectionTowardOwnGoal2 =
+    p.team !== ball.lastTouchTeam &&
+    ball.vel.x * (p.team === TeamSide.HOME ? -1 : 1) > 1.5;
+  if (!isPassiveDeflectionTowardOwnGoal2) {
+    ball.lastTouchTeam = p.team;
+    ball.lastTouchPlayerId = p.id;
+  }
   ball.targetReceiverId = null;
   ball.stealImmunityTimer = Math.max(ball.stealImmunityTimer, 0.09);
   ball.impactDeform = clampScalar(Math.abs(vRelDotN) * 0.035, 0.35, 0.96);
@@ -1253,6 +1258,13 @@ export function arbitrateLooseBallContactZeroGC(
     }
 
     const realRtArb = getOrCreateRealismRuntime(state);
+    if (
+      realRtArb.restartDoubleTouchGuardSec > 0 &&
+      p.id === realRtArb.restartDoubleTouchPlayerId &&
+      ball.lastTouchPlayerId === p.id
+    ) {
+      continue;
+    }
     const pSlotArb = getPlayerSlot(p);
     const prepBand =
       pSlotArb >= 0 && realRtArb.aerialPrepTimer22[pSlotArb] > 0.01
@@ -1660,8 +1672,13 @@ export function resolvePostSubstepBallPlayerOverlapZeroGC(
           ball.vel.y = nextVy;
           ball.vel.z = finiteOr(ball.vel.z + jn * nz, 0);
           if (Math.abs(vn) > 2.2) {
-            ball.lastTouchPlayerId = p.id;
-            ball.lastTouchTeam = p.team;
+            const isPassiveDeflectionTowardOwnGoal3 =
+              p.team !== ball.lastTouchTeam &&
+              ball.vel.x * (p.team === TeamSide.HOME ? -1 : 1) > 1.5;
+            if (!isPassiveDeflectionTowardOwnGoal3) {
+              ball.lastTouchPlayerId = p.id;
+              ball.lastTouchTeam = p.team;
+            }
             rt.selfHitGuardTimer = BALL_SELF_HIT_GUARD_SEC * 0.65;
             p.jostleImpulse = Math.max(p.jostleImpulse, clampScalar(Math.abs(vn) * 0.035, 0.06, 0.36));
           }
