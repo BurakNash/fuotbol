@@ -2273,14 +2273,20 @@ export function executeAttackingSetPieceKick(
     const inwardSign = -Math.sign(p.pos.z || ar.spot.z || 1);
     let bestMate: PlayerState | null = null;
     let bestScore = -999;
+    let fallbackNearest: PlayerState | null = null;
+    let fallbackDist = 999;
     for (let i = 0; i < state.players.length; i++) {
       const mate = state.players[i];
       if (mate.team !== p.team || mate.id === p.id || mate.role === PlayerRole.GK || isPlayerSentOff(state, mate.id)) {
         continue;
       }
       const d = distXZ(p.pos, mate.pos);
-      if (d < 5.0 || d > 24.0) continue;
-      if ((mate.pos.z - p.pos.z) * inwardSign < 1.2) continue;
+      if (d < fallbackDist) {
+        fallbackDist = d;
+        fallbackNearest = mate;
+      }
+      if (d < 4.5 || d > 28.0) continue;
+      if ((mate.pos.z - p.pos.z) * inwardSign < 1.0) continue;
       let nearestOpp = 99;
       for (let j = 0; j < state.players.length; j++) {
         const opp = state.players[j];
@@ -2294,10 +2300,18 @@ export function executeAttackingSetPieceKick(
         bestMate = mate;
       }
     }
-    const aimX = bestMate ? bestMate.pos.x - p.pos.x : dir * 6.0;
-    const aimZ = bestMate ? bestMate.pos.z - p.pos.z : inwardSign * 10.0;
+    const chosenMate = bestMate ?? fallbackNearest;
+    const aimX = chosenMate ? chosenMate.pos.x - p.pos.x : dir * 8.0;
+    const aimZ = chosenMate ? chosenMate.pos.z - p.pos.z : inwardSign * 10.0;
     const dist = Math.hypot(aimX, aimZ) || 10.0;
-    performOverheadThrowIn(state, p, aimX / dist, aimZ / dist, clamp(0.28 + dist / 30.0, 0.30, 0.78));
+    performOverheadThrowIn(
+      state,
+      p,
+      aimX / dist,
+      aimZ / dist,
+      clamp(0.30 + dist / 28.0, 0.34, 0.82),
+      chosenMate
+    );
     rt.activeSetPiece = null;
     return true;
   }

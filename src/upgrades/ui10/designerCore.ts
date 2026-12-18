@@ -256,13 +256,23 @@ export function captureGoalBroadcastTelemetryZeroGC(
   scoringTeam: TeamSide
 ): void {
   const { ball, players, stats } = state;
-  let scorer: PlayerState | null = null;
+  let lastTouch: PlayerState | null = null;
   for (let i = 0; i < players.length; i++) {
-    if (ball.lastTouchPlayerId && players[i].id === ball.lastTouchPlayerId) { scorer = players[i]; break; }
+    if (ball.lastTouchPlayerId && players[i].id === ball.lastTouchPlayerId) {
+      lastTouch = players[i];
+      break;
+    }
   }
+  const isOwnGoal =
+    !!lastTouch && lastTouch.team !== scoringTeam && lastTouch.role !== PlayerRole.GK;
+  let scorer: PlayerState | null =
+    lastTouch && (lastTouch.team === scoringTeam || isOwnGoal) ? lastTouch : null;
   if (!scorer) {
     for (let i = 0; i < players.length; i++) {
-      if (players[i].team === scoringTeam && players[i].role === PlayerRole.ST) { scorer = players[i]; break; }
+      if (players[i].team === scoringTeam && players[i].role === PlayerRole.ST) {
+        scorer = players[i];
+        break;
+      }
     }
   }
   const goalX = scoringTeam === TeamSide.HOME ? U.UI10_PITCH_HALF_L : -U.UI10_PITCH_HALF_L;
@@ -273,8 +283,12 @@ export function captureGoalBroadcastTelemetryZeroGC(
   const angleCos = clampUi10(Math.abs(goalX - ox) / Math.max(1.0, distM), 0.15, 1.0);
   const sec = Math.max(0, Math.min(U.UI10_HALF_DURATION_SEC, Math.floor(stats.halfClockSeconds)));
   const gt = rt.goalTelemetry;
-  gt.active = true; gt.displayTimerSec = 4.2; gt.scoringTeam = scoringTeam;
-  gt.scorerName = scorer ? scorer.name : scoringTeam === TeamSide.HOME ? 'E. Haaland' : 'K. Mbappe';
+  gt.active = true; gt.displayTimerSec = 2.15; gt.scoringTeam = scoringTeam;
+  gt.scorerName = scorer
+    ? `${scorer.name}${isOwnGoal ? ' (OG)' : ''}`
+    : scoringTeam === TeamSide.HOME
+      ? 'E. Haaland'
+      : 'K. Mbappe';
   gt.scorerShirt = scorer ? scorer.shirtNumber : 9;
   gt.scorerRole = scorer ? scorer.role : PlayerRole.ST;
   gt.shotSpeedKmh = Math.round(clampUi10(rawSpd * 3.6 * 1.18, 52, 134));

@@ -772,8 +772,13 @@ export function resolveBallRigidBodyCCDImpact(
       }
 
       const prevTeam = ball.lastTouchTeam;
-      ball.lastTouchTeam = p.team;
-      ball.lastTouchPlayerId = p.id;
+      const isPassiveDeflectionTowardOwnGoal =
+        p.team !== prevTeam &&
+        ball.vel.x * (p.team === TeamSide.HOME ? -1 : 1) > 1.5;
+      if (!isPassiveDeflectionTowardOwnGoal) {
+        ball.lastTouchTeam = p.team;
+        ball.lastTouchPlayerId = p.id;
+      }
       ball.targetReceiverId = null;
       ball.stealImmunityTimer = Math.max(ball.stealImmunityTimer, 0.09);
       rt.selfHitGuardTimer = Math.max(BALL_SELF_HIT_GUARD_SEC, 0.16);

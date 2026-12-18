@@ -35,7 +35,7 @@ export const ScoreboardBar: React.FC<ScoreboardBarProps> = ({
         style={{ backgroundColor: 'rgba(6, 15, 14, 0.94)' }}
       >
         <div className="flex items-center gap-1.5 px-2.5 py-1.5">
-          <span className="w-1.5 h-3.5 rounded-xs bg-cyan-400 shrink-0" />
+          <span className="w-1.5 h-3.5 rounded-xs bg-amber-400 shrink-0" />
           <span className="font-display font-bold tracking-wide text-slate-100 whitespace-nowrap">
             PULSE XI
           </span>

@@ -141,6 +141,7 @@ export interface RealismRuntime {
   isBallCarrier22: Uint8Array; // [22] 1 when player owns ball, 0 when off-ball for distinct turn authority
   isCatchingBallTurn22: Uint8Array; // [22] 1 when actively turning/chasing off-ball to catch/intercept ball (+50% turn authority, never when kicking)
   catchLungeCooldown22: Float32Array; // [22] Cooldown (s) between extended-leg / large-step jumping ball-catch lunges
+  autoSwitchCooldownSec: number;
   prevOwnerWasNull: number;
   lastPossessionTeam: number; // -1 none, 0 HOME, 1 AWAY
   turnoverSlingshotTimer: Float32Array; // [2] 100ms Turnover Slingshot adrenaline window per team
@@ -297,6 +298,7 @@ function createRealismRuntime(): RealismRuntime {
     isBallCarrier22: new Uint8Array(22),
     isCatchingBallTurn22: new Uint8Array(22),
     catchLungeCooldown22: new Float32Array(22),
+    autoSwitchCooldownSec: 0,
     prevOwnerWasNull: 1,
     lastPossessionTeam: -1,
     turnoverSlingshotTimer: new Float32Array(2),
@@ -529,6 +531,7 @@ export function resetRealismRuntime(state: MatchEngineState): void {
   rt.isBallCarrier22.fill(0);
   rt.isCatchingBallTurn22.fill(0);
   rt.catchLungeCooldown22.fill(0);
+  rt.autoSwitchCooldownSec = 0;
   rt.prevOwnerWasNull = 1;
   rt.lastPossessionTeam = -1;
   rt.turnoverSlingshotTimer.fill(0);

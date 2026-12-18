@@ -635,16 +635,18 @@ function applyDefensiveNonPresserBallStandoffZeroGC(
       }
     }
     const carrierHalo = isPressedBuildUpHelper
-      ? (_liveOwnerPressed ? 5.2 : 5.8)
-      : Math.max(6.4, crowdExpandedHalo);
-    pushTargetOutsideCircleZeroGC(target, _liveOwnerX, _liveOwnerZ, carrierHalo, dir * 0.45, zFallbackSign);
+      ? (_liveOwnerPressed ? 5.6 : 6.2)
+      : Math.max(7.2, crowdExpandedHalo);
+    const inwardCarrierZSign =
+      Math.abs(_liveOwnerZ) > PITCH_HALF_W - 10.0 ? -Math.sign(_liveOwnerZ || 1) : zFallbackSign;
+    pushTargetOutsideCircleZeroGC(target, _liveOwnerX, _liveOwnerZ, carrierHalo, -dir * 0.35, inwardCarrierZSign);
     pushTargetOutsideCircleZeroGC(
       target,
       _liveOwnerLeadX,
       _liveOwnerLeadZ,
-      isPressedBuildUpHelper ? 4.8 : 5.8,
-      dir * 0.25,
-      zFallbackSign
+      isPressedBuildUpHelper ? 5.4 : 6.4,
+      -dir * 0.25,
+      inwardCarrierZSign
     );
   }
 
@@ -1709,7 +1711,7 @@ function updateUtilityBallCarrier(
     p.isSprinting = false;
     if (state.activeRestart) {
       p.pos.x = state.activeRestart.spot.x;
-      p.pos.z = Math.sign(state.activeRestart.spot.z || 1) * (PITCH_HALF_W - 0.12);
+      p.pos.z = Math.sign(state.activeRestart.spot.z || 1) * (PITCH_HALF_W + 0.18);
     }
     p.vel.x = 0;
     p.vel.z = 0;
@@ -2235,7 +2237,10 @@ function updateUtilityBallCarrier(
         (creative.targetMate.pos.z - p.pos.z) * Math.sin(p.pelvisYaw)) /
       Math.max(0.5, distXZ(p.pos, creative.targetMate.pos))
     : 1.0;
-  const isInBylineZone = p.pos.x * dir > 31.0 && Math.abs(p.pos.z) > 7.0;
+  const isInBylineZone =
+    p.pos.x * dir > PITCH_HALF_L - 14.5 &&
+    Math.abs(p.pos.z) > 11.0 &&
+    Boolean(creative.targetMate && creative.targetMate.pos.x * dir > PITCH_HALF_L - PENALTY_BOX_DEPTH - 2.0);
   // Never treat a rear chaser on a clean 1v1 / open goal run as panic pressure that triggers a backward recycle pass!
   const underTightPress = closestDefDist <= 2.85 && !is1v1OrRearChasedBr;
   const isProgressiveUpfieldPass =

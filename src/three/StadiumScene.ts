@@ -762,9 +762,20 @@ export function createStadiumScene(
       ballDeformGroup.position.copy(visBallPos);
 
       const visBallAlt = Math.max(0, visBallPos.y - BALL_RADIUS * BALL_VISUAL_SCALE);
-      // Keep shadow planes strictly hidden on grass (zero shadows on grass per user requirement)
-      ballContactShadow.visible = false;
-      ballAerialShadow.visible = false;
+      ballContactShadow.visible = visBallAlt < 0.45;
+      if (ballContactShadow.visible) {
+        const cScale = BALL_RADIUS * BALL_VISUAL_SCALE * (2.2 + visBallAlt * 1.4);
+        ballContactShadow.position.set(visBallPos.x, 0.012, visBallPos.z);
+        ballContactShadow.scale.set(cScale, cScale, 1);
+        ballContactShadowMat.opacity = Math.max(0.18, 0.62 * (1 - visBallAlt / 0.45));
+      }
+      ballAerialShadow.visible = visBallAlt >= 0.15;
+      if (ballAerialShadow.visible) {
+        const aScale = BALL_RADIUS * BALL_VISUAL_SCALE * Math.min(5.2, 2.4 + visBallAlt * 0.75);
+        ballAerialShadow.position.set(visBallPos.x, 0.010, visBallPos.z);
+        ballAerialShadow.scale.set(aScale, aScale, 1);
+        ballAerialShadowMat.opacity = Math.max(0.14, 0.42 * Math.exp(-visBallAlt * 0.28));
+      }
 
       // Lively pressurized-leather elastic squash + damped harmonic rebound pulse on strikes & crisp bounces
       const rawSquashMag = Math.min(0.24, Math.max(rt.impactMag * 1.12, ball.impactDeform * 0.21));

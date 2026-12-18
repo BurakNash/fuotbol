@@ -1781,31 +1781,30 @@ function ensureSharedMatchBallMaps(maxAniso: number): SharedMatchBallMaps {
         const isChampagneBorder = edgeGap >= 0.0155 && edgeGap <= 0.0265;
         const isRubyMicroRing = edgeGap >= 0.0365 && edgeGap <= 0.0445;
         if (pentStarMask > 0.35) {
-          // Bright metallic silver-red star centerpiece for clear spin read
           const starGloss = 0.94 + 0.06 * pentStarMask;
-          r = 255 * edgeAo * starGloss;
-          g = 232 * edgeAo * starGloss;
-          b = 228 * edgeAo * starGloss;
-          roughVal = 12;
-        } else if (isChampagneBorder) {
-          r = 255 * edgeAo;
-          g = 198 * edgeAo;
-          b = 186 * edgeAo;
+          r = 240 * edgeAo * starGloss;
+          g = 244 * edgeAo * starGloss;
+          b = 250 * edgeAo * starGloss;
           roughVal = 14;
+        } else if (isChampagneBorder) {
+          r = 212 * edgeAo;
+          g = 220 * edgeAo;
+          b = 230 * edgeAo;
+          roughVal = 16;
         } else if (isRubyMicroRing) {
-          r = 255 * edgeAo;
-          g = 72 * edgeAo;
-          b = 84 * edgeAo;
-          roughVal = 15;
+          r = 46 * edgeAo;
+          g = 196 * edgeAo;
+          b = 182 * edgeAo;
+          roughVal = 16;
         } else {
-          // Deep glossy ruby-crimson metallic pentagon so entire ball stays vivid shiny red while keeping clear spin markers
-          r = 186 * carbonWeave * edgeAo;
-          g = 8 * carbonWeave * edgeAo;
-          b = 16 * carbonWeave * edgeAo;
-          roughVal = Math.round(14 + (1.0 - carbonWeave) * 10 + (dimplePit < 0 ? 6 : 0));
+          // Deep charcoal-navy pentagon for crisp spin readability
+          r = 24 * carbonWeave * edgeAo;
+          g = 28 * carbonWeave * edgeAo;
+          b = 36 * carbonWeave * edgeAo;
+          roughVal = Math.round(16 + (1.0 - carbonWeave) * 10 + (dimplePit < 0 ? 6 : 0));
         }
       } else {
-        // Super shiny Ferrari-candy red match ball hexagons with sleek darker-ruby spin chevrons
+        // High-contrast pearl white hexagons with subtle dark-slate/teal spin chevrons
         const isDeepRubyChevron = ribBand > 0.28 && edgeGap > 0.0175 && bestIdx % 2 === 0;
         const isScarletChevron = accentWing > 0.32 && edgeGap > 0.0205 && bestIdx % 2 === 1;
         const isPearlRedTrim =
@@ -1815,31 +1814,31 @@ function ensureSharedMatchBallMaps(maxAniso: number): SharedMatchBallMaps {
         const isFineContour = edgeGap >= 0.0265 && edgeGap <= 0.0315;
         const dimpleShade = 1.0 + dimplePit * 0.075;
         if (isDeepRubyChevron) {
-          r = 198 * edgeAo * dimpleShade;
-          g = 8 * edgeAo * dimpleShade;
-          b = 18 * edgeAo * dimpleShade;
-          roughVal = 14;
+          r = 34 * edgeAo * dimpleShade;
+          g = 42 * edgeAo * dimpleShade;
+          b = 54 * edgeAo * dimpleShade;
+          roughVal = 16;
         } else if (isScarletChevron) {
-          r = 255 * edgeAo * dimpleShade;
-          g = 46 * edgeAo * dimpleShade;
-          b = 42 * edgeAo * dimpleShade;
-          roughVal = 13;
+          r = 42 * edgeAo * dimpleShade;
+          g = 180 * edgeAo * dimpleShade;
+          b = 170 * edgeAo * dimpleShade;
+          roughVal = 15;
         } else if (isPearlRedTrim) {
-          r = 255 * edgeAo * dimpleShade;
-          g = 218 * edgeAo * dimpleShade;
-          b = 214 * edgeAo * dimpleShade;
-          roughVal = 12;
+          r = 224 * edgeAo * dimpleShade;
+          g = 230 * edgeAo * dimpleShade;
+          b = 238 * edgeAo * dimpleShade;
+          roughVal = 14;
         } else if (isFineContour) {
-          r = 210 * edgeAo;
-          g = 16 * edgeAo;
-          b = 26 * edgeAo;
+          r = 185 * edgeAo;
+          g = 192 * edgeAo;
+          b = 202 * edgeAo;
           roughVal = 20;
         } else {
-          // Vivid luminous lacquered candy-red polyurethane panels
-          r = Math.min(255, 250 * edgeAo * crownLift * dimpleShade);
-          g = Math.min(34, 14 * edgeAo * crownLift * dimpleShade);
-          b = Math.min(40, 22 * edgeAo * crownLift * dimpleShade);
-          roughVal = Math.round(12 + (dimplePit < -0.15 ? 10 : 0) + (1.0 - edgeAo) * 14);
+          // Crisp pearl-white match ball panels
+          r = Math.min(255, 246 * edgeAo * crownLift * dimpleShade);
+          g = Math.min(255, 248 * edgeAo * crownLift * dimpleShade);
+          b = Math.min(255, 250 * edgeAo * crownLift * dimpleShade);
+          roughVal = Math.round(14 + (dimplePit < -0.15 ? 10 : 0) + (1.0 - edgeAo) * 14);
         }
       }
 
