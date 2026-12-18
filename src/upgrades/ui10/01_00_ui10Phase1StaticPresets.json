@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 11,
+  "kitPalettes": [
+    {
+      "id": 0,
+      "code": "HOME_DARK_GOLD_KIT",
+      "primaryHex": "#967c00",
+      "secondaryHex": "#6e5a00",
+      "trimHex": "#2e2400",
+      "shortsHex": "#0c1220",
+      "shortsTrimHex": "#967c00",
+      "sockHex": "#826b00",
+      "sockTrimHex": "#1c1600",
+      "numberHex": "#0f172a",
+      "numberStrokeHex": "#f59e0b",
+      "isStriped": false
+    },
+    {
+      "id": 1,
+      "code": "AWAY_CRIMSON_JACQUARD",
+      "primaryHex": "#d11446",
+      "secondaryHex": "#6e0d2b",
+      "trimHex": "#f1f5f9",
+      "shortsHex": "#140c18",
+      "shortsTrimHex": "#f1f5f9",
+      "sockHex": "#e11d48",
+      "sockTrimHex": "#f1f5f9",
+      "numberHex": "#ffffff",
+      "numberStrokeHex": "#090d16",
+      "isStriped": false
+    },
+    {
+      "id": 2,
+      "code": "GK_HOME_AMBER_PRO",
+      "primaryHex": "#e27e08",
+      "secondaryHex": "#7c320b",
+      "trimHex": "#fef08a",
+      "shortsHex": "#0b1120",
+      "shortsTrimHex": "#fbbf24",
+      "sockHex": "#1a2436",
+      "sockTrimHex": "#fbbf24",
+      "numberHex": "#090d16",
+      "numberStrokeHex": "#ffffff",
+      "isStriped": false
+    },
+    {
+      "id": 3,
+      "code": "GK_AWAY_VIOLET_ELITE",
+      "primaryHex": "#8424db",
+      "secondaryHex": "#4c1682",
+      "trimHex": "#7dd3fc",
+      "shortsHex": "#0b1120",
+      "shortsTrimHex": "#38bdf8",
+      "sockHex": "#4c1682",
+      "sockTrimHex": "#7dd3fc",
+      "numberHex": "#f8fafc",
+      "numberStrokeHex": "#090d16",
+      "isStriped": false
+    }
+  ],
+  "bootColorways": [
+    { "id": 0, "name": "ROYAL_COBALT_CHROME", "upperHex": "#2563eb", "knitHex": "#1d4ed8", "accentHex": "#38bdf8", "soleHex": "#f1f5f9", "studHex": "#e0f2fe" },
+    { "id": 1, "name": "ELECTRIC_BLUE_CHROME", "upperHex": "#0ea5e9", "knitHex": "#0284c7", "accentHex": "#f8fafc", "soleHex": "#e2e8f0", "studHex": "#bae6fd" },
+    { "id": 2, "name": "SAPPHIRE_ICE_KNIT", "upperHex": "#1d4ed8", "knitHex": "#1e40af", "accentHex": "#93c5fd", "soleHex": "#f8fafc", "studHex": "#e0f2fe" },
+    { "id": 3, "name": "AZURE_PEARL_PRO", "upperHex": "#3b82f6", "knitHex": "#2563eb", "accentHex": "#e0f2fe", "soleHex": "#f8fafc", "studHex": "#ffffff" },
+    { "id": 4, "name": "DEEP_COBALT_ELITE", "upperHex": "#0284c7", "knitHex": "#0369a1", "accentHex": "#7dd3fc", "soleHex": "#f1f5f9", "studHex": "#e0f2fe" }
+  ],
+  "gloveColorways": [
+    { "team": "HOME", "palmHex": "#f8fafc", "backhandHex": "#f59e0b", "punchZoneHex": "#1e293b", "strapHex": "#fbbf24" },
+    { "team": "AWAY", "palmHex": "#f1f5f9", "backhandHex": "#f43f5e", "punchZoneHex": "#0f172a", "strapHex": "#38bdf8" }
+  ],
+  "skinAndHairTones": {
+    "skinHex": [15843965, 14724201, 13010498, 9262372, 16767916],
+    "hairHex": [1579035, 4139549, 7421714, 592395, 9584654]
+  },
+  "strikeArchetypeScalars": {
+    "1": { "windupEnd": 0.30, "contactPeak": 0.56, "hipBack": -0.62, "hipFollow": 0.98, "kneeFold": -0.78, "sideBankRad": 0.13, "axialTorqueRad": 0.22, "plantDropM": 0.044 },
+    "2": { "windupEnd": 0.34, "contactPeak": 0.58, "hipBack": -1.18, "hipFollow": 1.36, "kneeFold": -1.58, "sideBankRad": 0.24, "axialTorqueRad": 0.42, "plantDropM": 0.072 },
+    "3": { "windupEnd": 0.33, "contactPeak": 0.60, "hipBack": -0.96, "hipFollow": 1.24, "kneeFold": -1.34, "sideBankRad": 0.41, "axialTorqueRad": 0.52, "plantDropM": 0.068 },
+    "4": { "windupEnd": 0.31, "contactPeak": 0.57, "hipBack": -0.88, "hipFollow": 1.18, "kneeFold": -1.28, "sideBankRad": 0.19, "axialTorqueRad": 0.38, "plantDropM": 0.058 },
+    "5": { "windupEnd": 0.35, "contactPeak": 0.62, "hipBack": -0.86, "hipFollow": 1.18, "kneeFold": -1.18, "sideBankRad": 0.28, "axialTorqueRad": 0.34, "plantDropM": 0.064 },
+    "6": { "windupEnd": 0.26, "contactPeak": 0.50, "hipBack": -0.54, "hipFollow": 0.68, "kneeFold": -1.04, "sideBankRad": 0.14, "axialTorqueRad": 0.18, "plantDropM": 0.052 }
+  },
+  "ledThemes": {
+    "LIVE_BRANDING": { "bg": "#050e0c", "topBar": "#10b981", "botBar": "#06b6d4", "accent": "#34d399" },
+    "GOAL_EXPLOSION": { "bg": "#140f02", "topBar": "#facc15", "botBar": "#10b981", "accent": "#fef08a" },
+    "GEGENPRESS_ALERT": { "bg": "#18060a", "topBar": "#f43f5e", "botBar": "#f59e0b", "accent": "#fda4af" },
+    "SET_PIECE_FOCUS": { "bg": "#06101c", "topBar": "#38bdf8", "botBar": "#34d399", "accent": "#e0f2fe" },
+    "INSTANT_REPLAY": { "bg": "#090d16", "topBar": "#c084fc", "botBar": "#22d3ee", "accent": "#f3e8ff" }
+  }
+}

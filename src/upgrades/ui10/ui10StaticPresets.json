@@ -1,0 +1,23 @@
+{
+  "kitPalettes": [
+    { "id": 0, "name": "HOME_DARK_GOLD", "primary": "#967c00", "secondary": "#6e5a00", "trim": "#2e2400", "number": "#0f172a" },
+    { "id": 1, "name": "AWAY_CRIMSON_ELITE", "primary": "#e11d48", "secondary": "#881337", "trim": "#fda4af", "number": "#fffbeb" },
+    { "id": 2, "name": "GK_HOME_CYBER_VOLT", "primary": "#eab308", "secondary": "#713f12", "trim": "#fef08a", "number": "#090d16" },
+    { "id": 3, "name": "GK_AWAY_ARCTIC_CYAN", "primary": "#0284c7", "secondary": "#0c4a6e", "trim": "#7dd3fc", "number": "#f8fafc" }
+  ],
+  "bootColorways": [
+    { "id": 0, "upper": "#1d4ed8", "accent": "#38bdf8", "plate": "#1e3a8a" },
+    { "id": 1, "upper": "#2563eb", "accent": "#7dd3fc", "plate": "#1d4ed8" },
+    { "id": 2, "upper": "#1e40af", "accent": "#22d3ee", "plate": "#172554" },
+    { "id": 3, "upper": "#0284c7", "accent": "#93c5fd", "plate": "#0369a1" },
+    { "id": 4, "upper": "#3b82f6", "accent": "#e0f2fe", "plate": "#1d4ed8" }
+  ],
+  "spinRegimeVisuals": {
+    "0": { "primary": 14872816, "secondary": 3718648, "width": 0.85 },
+    "1": { "primary": 2282478, "secondary": 3462041, "width": 1.24 },
+    "2": { "primary": 16498468, "secondary": 16007006, "width": 1.08 },
+    "3": { "primary": 14742270, "secondary": 3718648, "width": 0.96 },
+    "4": { "primary": 12616956, "secondary": 3718648, "width": 1.18 },
+    "5": { "primary": 16707722, "secondary": 16347926, "width": 1.32 }
+  }
+}
